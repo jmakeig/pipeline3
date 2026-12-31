@@ -50,6 +50,8 @@ Addresses follow the pattern `entity/label`, falling back to `entity/id` if ther
 | Address | Page |
 |---|---|
 | `/` | Prioritized list |
+| `/customers?segment=enterprise` | All customers, with filters and pages |
+| `/workloads?stage=3&page=2` | All workloads, across customers |
 | `/customers/acme-corp` | Customer |
 | `/customers/acme-corp/warehouse-modernization` | Workload. Nested, because its label is unique only within the customer. |
 | `/customers/acme-corp/<id>` | Unnamed workload |

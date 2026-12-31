@@ -4,6 +4,7 @@ import type {
 	EventChanges,
 	Participant,
 	SetChange,
+	StageChoice,
 } from './server/api/pipeline_api.ts';
 
 /** What people call each attribute, in the order to show them */
@@ -62,6 +63,15 @@ export function describe_value(
 	return typeof value === 'number'
 		? format_currency(value, locale)
 		: String(value);
+}
+
+export function describe_stage(
+	stage: number | null,
+	stages: StageChoice[],
+): string {
+	const found = stages.find(({ id }) => id === stage);
+	if (!found) return 'No stage yet';
+	return found.is_active ? found.name : `${found.name} (inactive)`;
 }
 
 /** What an event changed, e.g. { name: 'Competitors', text: 'added Oracle' } */

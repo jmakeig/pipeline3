@@ -210,6 +210,10 @@ For each pair of neighboring stages and for the full cycle, the report should sh
 
 This is the first of many reports. Others will also be derived from the accumulated events.
 
+### Browsing customers and workloads
+
+Every page should link to a list of all customers and a list of all workloads. Each has one row per customer or workload, which links to its details. The lists are split into pages, and can be filtered by the same attributes as search results.
+
 ### Search
 
 Every page should have a global search bar. It should provide type-ahead for the most common entry points, customers and workloads. Search must tolerate typos and support fuzzy matching.

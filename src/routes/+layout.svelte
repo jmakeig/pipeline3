@@ -17,6 +17,12 @@
 
 	let { data, children }: LayoutProps = $props();
 
+	const pages = [
+		{ url: '/customers', name: 'Customers' },
+		{ url: '/workloads', name: 'Workloads' },
+		{ url: '/reports/velocity', name: 'Velocity' },
+	];
+
 	const search_text = $derived(
 		page.url.pathname === '/search'
 			? (page.url.searchParams.get('q') ?? '')
@@ -41,7 +47,16 @@
 	{#if data.participant}
 		<!-- Pages about a customer or workload fill it in. -->
 		<a class="add" href={page.data.add_event_url ?? '/events/new'}>Add event</a>
-		<a class="report" href="/reports/velocity">Velocity</a>
+		<nav aria-label="Main">
+			{#each pages as { url, name } (url)}
+				<a
+					href={url}
+					aria-current={page.url.pathname === url ? 'page' : undefined}
+				>
+					{name}
+				</a>
+			{/each}
+		</nav>
 		<search>
 			<form action="/search">
 				<TypeAhead
@@ -83,20 +98,32 @@
 		flex-wrap: wrap;
 	}
 
-	/* On a phone, these are a row of their own. */
-	search,
-	.report {
-		order: 1;
-	}
-
+	/* On a narrow screen, each of these is a row of its own. */
+	nav,
 	search {
-		flex: 1 1 60%;
+		order: 1;
+		flex-basis: 100%;
 	}
 
-	@media (min-width: 48rem) {
-		search,
-		.report {
+	nav {
+		display: flex;
+		gap: var(--space_l);
+	}
+
+	nav a[aria-current] {
+		color: inherit;
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	@media (min-width: 64rem) {
+		nav,
+		search {
 			order: 0;
+		}
+
+		nav {
+			flex-basis: auto;
 		}
 
 		search {

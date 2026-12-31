@@ -129,6 +129,49 @@ describe('pages', { concurrency: 4 }, () => {
 			await page.context().close();
 		});
 
+		test(`the lists of customers and workloads (${name})`, async () => {
+			const page = await app.open(setting, '/');
+			const nav = page.getByRole('navigation', { name: 'Main' });
+			await nav.getByRole('link', { name: 'Customers' }).click();
+			await page
+				.getByRole('heading', { name: 'Customers', level: 1 })
+				.waitFor();
+			assert.equal(
+				await nav
+					.getByRole('link', { name: 'Customers' })
+					.getAttribute('aria-current'),
+				'page',
+			);
+			await check_fits(page);
+			const acme = page.getByRole('row', { name: /^Acme Corp/ });
+			assert.match(await acme.innerText(), /Enterprise[^]*2$/);
+			// Customers don't have these.
+			assert.equal(await page.getByText('Close date').count(), 0);
+			await acme.getByRole('link').click();
+			await page
+				.getByRole('heading', { name: 'Acme Corp', level: 1 })
+				.waitFor();
+
+			await nav.getByRole('link', { name: 'Workloads' }).click();
+			await page
+				.getByRole('heading', { name: 'Workloads', level: 1 })
+				.waitFor();
+			await check_fits(page);
+			if (setting.device === 'phone') await page.getByText('Filters').click();
+			await page.getByRole('checkbox', { name: /^Stalled/ }).check();
+			if (!setting.has_javascript) {
+				await page.getByRole('button', { name: 'Show results' }).click();
+			}
+			await page.waitForURL('**/workloads?stage=90');
+			await page.getByText('1 workload', { exact: true }).waitFor();
+			await page
+				.getByRole('row', { name: /^Initech/ })
+				.getByRole('link', { name: 'Warehouse Modernization' })
+				.click();
+			await page.waitForURL('**/customers/initech/warehouse-modernization');
+			await page.context().close();
+		});
+
 		test(`the velocity report (${name})`, async () => {
 			const page = await app.open(setting, '/');
 			await page.getByRole('link', { name: 'Velocity' }).click();
@@ -258,6 +301,51 @@ describe('pages', { concurrency: 4 }, () => {
 	}
 
 	const setting: Setting = { device: 'desktop', has_javascript: true };
+
+	test('lists fit at any width', async () => {
+		const page = await app.open(
+			{ device: 'desktop', has_javascript: true },
+			'/workloads',
+		);
+		for (const path of ['/customers', '/workloads', '/search']) {
+			await page.goto(path);
+			await page.waitForLoadState('networkidle');
+			for (const width of [320, 767, 768, 1023, 1024, 1600]) {
+				await page.setViewportSize({ width, height: 800 });
+				await check_fits(page);
+			}
+		}
+		await page.context().close();
+	});
+
+	test('a long list has several pages', async () => {
+		for (let index = 10; index < 40; index++) {
+			await t.log({
+				customer: { new: { name: `Zebra ${index}` } },
+				workload: null,
+				customer_changes: { industry: 'education' },
+			});
+		}
+		const page = await app.open(
+			{ device: 'phone', has_javascript: true },
+			'/customers?industry=education',
+		);
+		const names = page.locator('tbody th');
+		await page.getByText('30 customers, showing 1 to 25').waitFor();
+		assert.equal(await names.count(), 25);
+		await page.getByRole('link', { name: 'Next' }).click();
+		await page.getByText('30 customers, showing 26 to 30').waitFor();
+		assert.match(page.url(), /\/customers\?industry=education&page=2$/);
+		assert.equal(await names.first().innerText(), 'Zebra 35');
+		assert.equal(await page.getByRole('link', { name: 'Next' }).count(), 0);
+		await page.getByRole('link', { name: 'Previous' }).click();
+		await page.getByText('30 customers, showing 1 to 25').waitFor();
+
+		// Goes to the last page, and leaves out what doesn't apply to customers.
+		await page.goto('/customers?industry=education&stage=3&page=99');
+		assert.match(page.url(), /\/customers\?industry=education&page=2$/);
+		await page.context().close();
+	});
 
 	test('the search bar starts over on each page', async () => {
 		const page = await app.open(

@@ -230,19 +230,9 @@
 </Filters>
 
 <style>
-	table {
-		width: 100%;
-		border-collapse: collapse;
-		background: var(--surface);
-	}
-
 	th,
 	td {
-		padding: var(--space_s);
-		border-bottom: 1px solid var(--border);
 		text-align: end;
-		vertical-align: top;
-		font-weight: 400;
 	}
 
 	th:first-child {
@@ -252,11 +242,6 @@
 
 	td {
 		font-variant-numeric: tabular-nums;
-	}
-
-	thead th {
-		color: var(--text_muted);
-		font-size: var(--text_s);
 	}
 
 	.median {

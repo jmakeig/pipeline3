@@ -27,6 +27,8 @@
 		/** As entered, to show again if there's a problem */
 		entered: Record<string, string>;
 		locale: string;
+		/** Whether to filter by the size and close date, which customers don't have */
+		has_workload_filters?: boolean;
 		/** Other parts of the address that stay the same, even after clearing the filters */
 		kept?: Record<string, string>;
 		/** Other fields, which come first. Gets a snippet for a field with a label and issue. */
@@ -50,6 +52,7 @@
 		issues,
 		entered,
 		locale,
+		has_workload_filters = true,
 		kept = {},
 		extra,
 		extra_count = 0,
@@ -161,30 +164,31 @@
 					{/each}
 				</fieldset>
 			{/each}
-			<fieldset>
-				<legend>Size ({get_currency_symbol(locale)})</legend>
-				<div class="range">
-					{@render field(
-						'size_min',
-						'From',
-						size_min === undefined ? '' : format_number(size_min, locale),
-						'text',
-					)}
-					{@render field(
-						'size_max',
-						'To',
-						size_max === undefined ? '' : format_number(size_max, locale),
-						'text',
-					)}
-				</div>
-			</fieldset>
-			<fieldset>
-				<legend>{attribute_names.close_date}</legend>
-				<div class="range dates">
-					{@render field('close_from', 'From', close_from ?? '', 'date')}
-					{@render field('close_to', 'To', close_to ?? '', 'date')}
-				</div>
-			</fieldset>
+			{#if has_workload_filters}<fieldset>
+					<legend>Size ({get_currency_symbol(locale)})</legend>
+					<div class="range">
+						{@render field(
+							'size_min',
+							'From',
+							size_min === undefined ? '' : format_number(size_min, locale),
+							'text',
+						)}
+						{@render field(
+							'size_max',
+							'To',
+							size_max === undefined ? '' : format_number(size_max, locale),
+							'text',
+						)}
+					</div>
+				</fieldset>
+				<fieldset>
+					<legend>{attribute_names.close_date}</legend>
+					<div class="range dates">
+						{@render field('close_from', 'From', close_from ?? '', 'date')}
+						{@render field('close_to', 'To', close_to ?? '', 'date')}
+					</div>
+				</fieldset>
+			{/if}
 			<div class="actions">
 				<button class="quiet">Show results</button>
 				{#if filter_count > 0}
@@ -240,6 +244,11 @@
 		align-items: center;
 		gap: var(--space_m);
 		margin-block: var(--space_m);
+	}
+
+	/* The filters take up some of the width. */
+	:global(main):has(.layout) {
+		max-width: 76rem;
 	}
 
 	@media (min-width: 48rem) {
