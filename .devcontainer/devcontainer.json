@@ -6,6 +6,10 @@
 	"forwardPorts": [5173],
 	"customizations": {
 		"vscode": {
+			"settings": {
+				"remote.autoForwardPorts": false,
+				"remote.restoreForwardedPorts": false
+			},
 			"extensions": [
 				"anthropic.claude-code",
 				"svelte.svelte-vscode",

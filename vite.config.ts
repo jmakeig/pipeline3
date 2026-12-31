@@ -6,6 +6,8 @@ export default defineConfig({
 	// Each server that runs at the same time needs its own, so the tests set this. The default is
 	// node_modules/.vite.
 	cacheDir: process.env.VITE_CACHE_DIR,
+	// This is the only port that the Codespace forwards, so fail rather than use another one.
+	server: { port: 5173, strictPort: true },
 	plugins: [
 		sveltekit({
 			compilerOptions: {
