@@ -1,10 +1,13 @@
 <script lang="ts">
 	import {
+		attribute_keys,
 		attribute_names,
 		describe_value,
 		type AttributeContext,
 	} from '#lib/attributes.ts';
 	import { format_date } from '#lib/format.ts';
+	import { require_value } from '#lib/require_value.ts';
+	import type { AttributeValues } from '#lib/server/api/accumulate.ts';
 	import type {
 		Customer,
 		EventChanges,
@@ -22,22 +25,27 @@
 	let { entity, context, time_zone, stage_since = null }: Props = $props();
 
 	// The name is the title of the page, and the label is in its address.
-	const attributes = $derived(
-		(Object.keys(attribute_names) as (keyof EventChanges)[])
-			.filter((key) => key in entity && key !== 'name' && key !== 'label')
-			.map((key) => {
-				const value = entity[key as keyof typeof entity] as
-					string | number | string[] | null;
-				return {
-					key,
-					values: Array.isArray(value) ? value : [value ?? []].flat(),
-				};
-			}),
-	);
+	const attributes = $derived.by(() => {
+		// Those that don't apply are undefined, e.g. the stage of a customer.
+		const all: Partial<AttributeValues> = entity;
+		return attribute_keys.flatMap((key) => {
+			const value = all[key];
+			if (value === undefined || key === 'name' || key === 'label') return [];
+			return {
+				key,
+				values: Array.isArray(value) ? value : [value ?? []].flat(),
+			};
+		});
+	});
 
 	/** The address of a participant */
 	const get_url = (id: string | number) =>
-		get_participant_url(context.participants.find((each) => each.id === id)!);
+		get_participant_url(
+			require_value(
+				context.participants.find((each) => each.id === id),
+				`participant ${id}`,
+			),
+		);
 </script>
 
 {#snippet item(key: keyof EventChanges, value: string | number)}

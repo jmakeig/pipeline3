@@ -101,10 +101,11 @@
 
 	/** Applies a filter right away. Without JavaScript, there's a button for that. */
 	function apply(event: Event & { currentTarget: HTMLFormElement }): void {
-		const form = new FormData(event.currentTarget) as unknown as Iterable<
-			[string, string]
-		>;
-		goto(`${action}?${new URLSearchParams([...form])}`, { reset: false });
+		const params = new URLSearchParams();
+		new FormData(event.currentTarget).forEach((value, name) => {
+			if (typeof value === 'string') params.append(name, value);
+		});
+		goto(`${action}?${params}`, { reset: false });
 	}
 </script>
 

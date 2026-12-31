@@ -53,6 +53,10 @@ test('lists events by valid time, with what they changed', async () => {
 	);
 });
 
+/** Sets have no order. */
+const sort_members = (value: unknown) =>
+	Array.isArray(value) ? value.toSorted() : value;
+
 test('accumulating every event gives the current values', async () => {
 	for (const label of ['acme-corp', 'globex', 'initech', 'umbrella-health']) {
 		const customer = (await t.api.find_customer(label))!;
@@ -71,10 +75,8 @@ test('accumulating every event gives the current values', async () => {
 			for (const [attribute, value] of Object.entries(current)) {
 				if (['id', 'customer_id', 'created_at'].includes(attribute)) continue;
 				assert.deepEqual(
-					Array.isArray(value) ? value.toSorted() : value,
-					Array.isArray(value)
-						? (values[attribute] as string[]).toSorted()
-						: values[attribute],
+					sort_members(value),
+					sort_members(values[attribute]),
 					`${label} ${attribute}`,
 				);
 			}

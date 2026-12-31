@@ -2,6 +2,7 @@
 	import Filters from '#lib/components/Filters.svelte';
 	import { list_facet_choices } from '#lib/facets.ts';
 	import { format_day, format_number } from '#lib/format.ts';
+	import { require_value } from '#lib/require_value.ts';
 	import type {
 		DurationSummary,
 		VelocityStep,
@@ -32,7 +33,10 @@
 		list_facet_choices(data.choices, data.participants),
 	);
 	const get_facet = (facet: string) =>
-		facet_choices.find(({ name }) => name === facet)!;
+		require_value(
+			facet_choices.find(({ name }) => name === facet),
+			`facet ${facet}`,
+		);
 
 	const compared = $derived(get_facet(data.options.compare_by));
 	/** In the same order as everywhere else, so that it doesn't depend on the figures */

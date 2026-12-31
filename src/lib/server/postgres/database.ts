@@ -1,4 +1,4 @@
-import type { Pool, PoolClient } from 'pg';
+import pg, { type Pool, type PoolClient } from 'pg';
 import { UnavailableError } from '../api/errors.ts';
 import type { Issue, Result } from '../api/result.ts';
 
@@ -13,9 +13,11 @@ function is_unavailable(code: string): boolean {
 /** Turns an exceptional error from PostgreSQL into one that callers of the API know about. */
 function translate_error(error: unknown): unknown {
 	if (!(error instanceof Error)) return error;
-	const { code } = error as { code?: string };
 	if (
-		(code && is_unavailable(code)) ||
+		// Both PostgreSQL and Node.js have codes for their errors.
+		('code' in error &&
+			typeof error.code === 'string' &&
+			is_unavailable(error.code)) ||
 		/timeout exceeded/.test(error.message)
 	) {
 		return new UnavailableError('The database is not available', {
@@ -62,8 +64,10 @@ export function in_transaction<Value, Input>(
 		} catch (error) {
 			// If the connection was lost, the database has already rolled back.
 			await client.query('rollback').catch(() => {});
-			const { constraint } = error as { constraint?: string };
-			const issue = constraint && constraint_issues[constraint];
+			const issue =
+				error instanceof pg.DatabaseError &&
+				error.constraint &&
+				constraint_issues[error.constraint];
 			if (issue) return { ok: false, issues: [issue], input };
 			throw error;
 		}

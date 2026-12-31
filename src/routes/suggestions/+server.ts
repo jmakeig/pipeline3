@@ -4,6 +4,8 @@ import { api } from '#lib/server/index.ts';
 import type { RequestHandler } from './$types';
 
 const all_types: Suggestion['type'][] = ['workload', 'customer'];
+const is_type = (type: string): type is Suggestion['type'] =>
+	all_types.some((each) => each === type);
 
 /** Suggestions for the browser to show while someone is typing */
 export const GET: RequestHandler = async ({ url }) => {
@@ -12,9 +14,7 @@ export const GET: RequestHandler = async ({ url }) => {
 	return json(
 		await api.suggest({
 			text: url.searchParams.get('q') ?? '',
-			types: requested.filter((type) =>
-				all_types.includes(type as never),
-			) as typeof all_types,
+			types: requested.filter(is_type),
 			is_best_first: url.searchParams.has('best_first'),
 			similar_names:
 				similar_to === null ? undefined : { customer_id: similar_to || null },

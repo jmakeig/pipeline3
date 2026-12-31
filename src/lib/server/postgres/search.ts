@@ -1,4 +1,5 @@
 import type { PoolClient } from 'pg';
+import { require_value } from '../../require_value.ts';
 import { filter } from '../api/facets.ts';
 import type {
 	SearchQuery,
@@ -46,6 +47,8 @@ export async function search(
 	)) {
 		summaries.set(summary.id, summary);
 	}
+	const get_summary = (id: string) =>
+		require_value(summaries.get(id), `workload ${id}`);
 	return {
 		results: shown.map((match): SearchResult => {
 			const { matched_comment } = match;
@@ -53,7 +56,7 @@ export async function search(
 				const { id, size, close_date } = match.workload;
 				return {
 					type: 'workload',
-					workload: summaries.get(id)!,
+					workload: get_summary(id),
 					size,
 					close_date,
 					matched_comment,
@@ -64,7 +67,7 @@ export async function search(
 				type: 'customer',
 				customer,
 				workloads: (workloads_of.get(customer.id) ?? []).map(({ id }) =>
-					summaries.get(id)!,
+					get_summary(id),
 				),
 				matched_comment,
 			};

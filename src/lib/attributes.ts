@@ -24,6 +24,12 @@ export const attribute_names: Record<keyof EventChanges, string> = {
 	collaborators: 'Collaborators',
 };
 
+const is_attribute = (key: string): key is keyof EventChanges =>
+	Object.hasOwn(attribute_names, key);
+
+/** Every attribute, in the order to show them */
+export const attribute_keys = Object.keys(attribute_names).filter(is_attribute);
+
 /** What's needed to turn IDs into names and to write numbers and dates */
 export interface AttributeContext {
 	choices: Choices;
@@ -63,8 +69,8 @@ export function describe_changes(
 	changes: EventChanges,
 	context: AttributeContext,
 ): { name: string; text: string }[] {
-	return Object.entries(attribute_names).flatMap(([key, name]) => {
-		const attribute = key as keyof EventChanges;
+	return attribute_keys.flatMap((attribute) => {
+		const name = attribute_names[attribute];
 		const change: string | number | null | SetChange | undefined =
 			changes[attribute];
 		if (change === undefined) return [];

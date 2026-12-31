@@ -1,4 +1,5 @@
 import { error, fail, redirect } from '@sveltejs/kit';
+import { require_value } from '#lib/require_value.ts';
 import { accumulate } from '#lib/server/api/accumulate.ts';
 import type { Suggestion } from '#lib/server/api/pipeline_api.ts';
 import { validate_new_event } from '#lib/server/api/validation.ts';
@@ -207,8 +208,14 @@ export const actions: Actions = {
 			httpOnly: false,
 		});
 		const { workload_event_id, customer_event_id } = result.value;
-		const event_id = (workload_event_id ?? customer_event_id)!;
-		const event = (await api.get_event(event_id))!;
+		const event_id = require_value(
+			workload_event_id ?? customer_event_id,
+			'ID of the new event',
+		);
+		const event = require_value(
+			await api.get_event(event_id),
+			`event ${event_id}`,
+		);
 		redirect(303, `${get_event_page_url(event)}?added=${event_id}`);
 	},
 };

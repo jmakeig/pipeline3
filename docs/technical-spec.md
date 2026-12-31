@@ -2,6 +2,7 @@
 
 * Always tabs, never spaces for indentation (at least in languages where whitespace is not significant)
 * Always TypeScript, not JavaScript, both in the browser and middle tier
+* No type assertions (`as SomeType`), because they turn off the checks that TypeScript is there for. Use a type guard, `instanceof`, or better types instead. `as const` is fine. Use `!` only if the code right next to it guarantees the value, e.g. `rows[0]!` after inserting a row. To look something up that has to exist, use `require_value`, which throws a clear error.
 * Always `lower_snake_case` for names, except TypeScript types and interfaces, JavaScript classes, and Svelte components, which should use `PascalCase`. Names from external libraries stay as they are.
 * Never throw for validation errors. Thrown errors are only for exceptional cases. Allow functions that can have validation errors to return a payload with the collected errors and the input value or the valid value, potentially enriched server-side, for example, with a database-created ID.
 * In TypeScript/JavaScript prefer explicit `null` over `undefined` for things that exist, but don’t have a value set. `undefined` means something doesn’t exist. A nullable database property should never be `undefined`.

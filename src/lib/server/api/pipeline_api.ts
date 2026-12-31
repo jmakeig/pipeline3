@@ -202,6 +202,17 @@ export type EventChanges = Omit<
 	label?: string | null;
 };
 
+/** Attributes that can have several values. An event adds and removes some of them. */
+export type SetAttribute =
+	| 'cohorts'
+	| 'competitors'
+	| 'source_environments'
+	| 'owners'
+	| 'collaborators';
+
+/** Attributes with at most one value, which an event replaces */
+export type SingleAttribute = Exclude<keyof EventChanges, SetAttribute>;
+
 /** Members that aren't mentioned stay as they are. */
 export interface SetChange {
 	add?: string[];

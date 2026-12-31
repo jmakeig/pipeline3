@@ -7,7 +7,6 @@ import type {
 	NewCustomer,
 	NewEvent,
 	NewWorkload,
-	SetChange,
 	WorkloadChanges,
 } from '../api/pipeline_api.ts';
 import type { Issue, Result } from '../api/result.ts';
@@ -257,23 +256,28 @@ async function check_choices(
 	await check('author', 'participant', [input.author]);
 	for (const entity of ['customer', 'workload'] as const) {
 		const changes: EventChanges = input[`${entity}_changes`] ?? {};
-		for (const [attribute, value] of Object.entries(changes)) {
-			const field = `${entity}_changes.${attribute}`;
-			const table =
-				attributes[entity].reference[attribute as keyof EventChanges] ??
-				(['owners', 'collaborators'].includes(attribute)
-					? 'participant'
-					: undefined);
+		const { single, sets, reference } = attributes[entity];
+		for (const attribute of single) {
+			const table = reference[attribute];
+			const value = changes[attribute];
 			if (!table || value === null || value === undefined) continue;
-			const { add, remove }: SetChange =
-				typeof value === 'object' ? value : { add: [String(value)] };
+			await check(
+				`${entity}_changes.${attribute}`,
+				table,
+				[value],
+				'not is_retired',
+			);
+		}
+		for (const { attribute, column: table } of sets) {
+			const field = `${entity}_changes.${attribute}`;
+			const { add = [], remove = [] } = changes[attribute] ?? {};
 			await check(
 				field,
 				table,
-				add ?? [],
+				add,
 				table === 'participant' ? 'true' : 'not is_retired',
 			);
-			await check(field, table, remove ?? []);
+			await check(field, table, remove);
 		}
 	}
 	return issues;
@@ -363,7 +367,7 @@ async function insert_event(
 	const { id } = rows[0]!;
 
 	for (const { attribute, table, column } of sets) {
-		const { add = [], remove = [] } = (changes[attribute] ?? {}) as SetChange;
+		const { add = [], remove = [] } = changes[attribute] ?? {};
 		for (const [members, is_member] of [
 			[add, true],
 			[remove, false],

@@ -80,8 +80,7 @@ export function filter<Entity extends FilterableEntity>(
 	entities: Entity[],
 	filters: SearchFilters,
 ): { matches: Entity[]; facets: Facets } {
-	const facets = {} as Facets;
-	for (const facet of facet_names) {
+	const count_values = (facet: FacetName): Facets[FacetName] => {
 		const counts = new Map(
 			(filters.values[facet] ?? []).map((value) => [value, 0]),
 		);
@@ -92,10 +91,20 @@ export function filter<Entity extends FilterableEntity>(
 				counts.set(value, (counts.get(value) ?? 0) + 1);
 			}
 		}
-		facets[facet] = [...counts].map(([value, count]) => ({ value, count }));
-	}
+		return [...counts].map(([value, count]) => ({ value, count }));
+	};
 	return {
 		matches: entities.filter((entity) => is_match(entity, filters)),
-		facets,
+		facets: {
+			type: count_values('type'),
+			stage: count_values('stage'),
+			owner: count_values('owner'),
+			segment: count_values('segment'),
+			region: count_values('region'),
+			industry: count_values('industry'),
+			cohort: count_values('cohort'),
+			competitor: count_values('competitor'),
+			source_environment: count_values('source_environment'),
+		},
 	};
 }

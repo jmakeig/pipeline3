@@ -1,14 +1,17 @@
-import type { EventChanges } from '../api/pipeline_api.ts';
+import type { SetAttribute, SingleAttribute } from '../api/pipeline_api.ts';
 
 export type Entity = 'customer' | 'workload';
 
 interface Attributes {
 	/** Stored in a column of the event */
-	single: (keyof EventChanges)[];
-	/** Stored in a separate table for each set, named after the event and the item */
-	sets: { attribute: keyof EventChanges; table: string; column: string }[];
-	/** Values that must be in a reference data table, which has the same name as its key */
-	reference: Partial<Record<keyof EventChanges, string>>;
+	single: SingleAttribute[];
+	/**
+	 * Stored in a separate table for each set, named after the event and the item. The column refers to
+	 * the table with the same name, which has everything that can be in the set.
+	 */
+	sets: { attribute: SetAttribute; table: string; column: string }[];
+	/** The reference data table that a single value must be in, which has the same name as its key */
+	reference: Partial<Record<SingleAttribute, string>>;
 }
 
 /** How the attributes of customers and workloads are stored in their events */
@@ -43,7 +46,6 @@ export const attributes: Record<Entity, Attributes> = {
 			segment: 'segment',
 			region: 'region',
 			industry: 'industry',
-			cohorts: 'cohort',
 		},
 	},
 	workload: {
@@ -72,8 +74,6 @@ export const attributes: Record<Entity, Attributes> = {
 		],
 		reference: {
 			stage: 'stage',
-			competitors: 'competitor',
-			source_environments: 'source_environment',
 		},
 	},
 };

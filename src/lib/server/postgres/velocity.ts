@@ -1,4 +1,5 @@
 import type { PoolClient } from 'pg';
+import { require_value } from '../../require_value.ts';
 import { filter } from '../api/facets.ts';
 import type {
 	StageDuration,
@@ -84,7 +85,10 @@ export async function get_velocity(
 			const workloads = in_progress
 				.filter((each) => each.stage === stage)
 				.map(({ workload, milliseconds }) => ({
-					workload: summaries.get(workload)!,
+					workload: require_value(
+						summaries.get(workload),
+						`workload ${workload}`,
+					),
 					milliseconds,
 				}));
 			return workloads.length > 0
