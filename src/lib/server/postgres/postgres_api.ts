@@ -91,6 +91,12 @@ export function create_postgres_api(pool: Pool): PipelineApi {
 			});
 		},
 
+		list_participants: () =>
+			query<Participant>(
+				`select participant as id, email, label, name
+					from pipeline.participant order by lower(name), label`,
+			),
+
 		create_event: (input: NewEvent) => create_event(pool, input),
 
 		get_customer,

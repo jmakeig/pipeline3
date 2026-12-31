@@ -14,6 +14,7 @@
 * App and build: `svelte`, `@sveltejs/kit`, `@sveltejs/vite-plugin-svelte`, `@sveltejs/adapter-node`, `vite`
 * Types and checks: `typescript` (version 6 for now, because `svelte-check` needs another package to support version 7), `svelte-check`, `@types/node`, `@types/pg`
 * Formatting: `prettier`, `prettier-plugin-svelte`
+* Browser tests: `playwright`, used with Node.js’s test runner
 * Database: `pg`, and the `pg_trgm` extension that comes with PostgreSQL
 
 # UI
@@ -24,7 +25,7 @@ The application should be a web app using modern HTML and CSS for rendering.
 * Svelte: Latest version of Svelte 5+ for the front-end. Always use runes and validate all changes with `svelte-check`
     * Build with Vite and the public Svelte plugin
 * Progressive enhancement: Every task must work with JavaScript disabled, using ordinary links, forms, and page loads. JavaScript then makes it faster, e.g. with type-ahead and updates without a page reload.
-    * Use SvelteKit form actions with `use:enhance`
+    * Use SvelteKit form actions with `{@attach enhance()}`
     * After a successful submission, redirect, so that reloading the page doesn’t submit it again
     * After an error, show the form again with what the user entered and a message next to each problem
     * Without JavaScript, picking from a type-ahead becomes a search that loads a page of results to choose from

@@ -9,4 +9,5 @@ nvm install
 nvm alias default "$(cat .nvmrc)"
 
 npm ci
+npx playwright install --with-deps chromium webkit
 [ -f .env ] || cp .env.example .env

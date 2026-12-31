@@ -3,6 +3,7 @@ import pg from 'pg';
 
 export interface TestDatabase {
 	pool: pg.Pool;
+	url: string;
 	drop(): Promise<void>;
 }
 
@@ -21,6 +22,7 @@ export async function create_test_database(): Promise<TestDatabase> {
 	const pool = new pg.Pool({ connectionString: test_url.href });
 	return {
 		pool,
+		url: test_url.href,
 		async drop() {
 			await pool.end();
 			await admin.query(`drop database ${name}`);

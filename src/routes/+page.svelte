@@ -8,10 +8,5 @@
 	<title>Pipeline</title>
 </svelte:head>
 
-<main>
-	<h1>Pipeline</h1>
-	<p>
-		Connected to the database (schema version {data.status.schema_version ??
-			'none'}).
-	</p>
-</main>
+<h1>Hello, {data.participant?.name}</h1>
+<p>The workloads to work on next will be listed here.</p>

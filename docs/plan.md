@@ -11,12 +11,12 @@ Sources: [user-spec.md](user-spec.md) and [technical-spec.md](technical-spec.md)
 | 1. User spec Q&A | **Done** (2026-12-31) |
 | 2. Technical spec Q&A | **Spec updated** (2026-12-31): awaiting Justin's review |
 | 3. Implementation plan | **Drafted** (2026-12-31): awaiting Justin's review |
-| 4. Build | **Milestones 1 and 2 built** (2026-12-31): awaiting Justin's review |
+| 4. Build | **Milestones 1 to 3 built** (2026-12-31): awaiting Justin's review of milestone 3 |
 
 **Next steps:**
 
-1. Justin reviews milestone 2: the tables, the API and the drafted reference data.
-2. Start milestone 3.
+1. Justin reviews milestone 3: the sign-in page and layout, on a phone and in a wide window.
+2. Start milestone 4.
 
 ## Implementation plan
 
@@ -115,6 +115,9 @@ After these: Google sign-in, then staging, then production.
 | D67 | 2026-12-31 | **Every task works without JavaScript**, using ordinary forms and page loads. JavaScript only makes it faster. |
 | D68 | 2026-12-31 | **URLs are `entity/label`, falling back to `entity/id`.** Workloads are nested under their customer, because their labels are unique only there. Events have no label, so they use their ID. Details are in the technical spec. |
 | D69 | 2026-12-31 | The drafted reference data (industries, source environments, competitors) is good enough to start with. It is in `db/reference_data.sql`. |
+| D70 | 2026-12-31 | **Validation problems are returned, not thrown**, in a `Result` with all of the issues and the original input. Only exceptional problems are thrown. |
+| D71 | 2026-12-31 | **`null` means something exists but has no value; `undefined` means it isn't there.** In an event's changes, `null` clears an attribute and leaving it out means it wasn't mentioned. |
+| D72 | 2026-12-31 | `playwright` is approved, with Chromium and WebKit, to check pages in a real browser. |
 
 ## To-do
 

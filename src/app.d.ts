@@ -1,9 +1,14 @@
 // See https://svelte.dev/docs/kit/types#app.d.ts
 // for information about these interfaces
+import type { Participant } from '#lib/server/api/pipeline_api.ts';
+
 declare global {
 	namespace App {
 		// interface Error {}
-		// interface Locals {}
+		interface Locals {
+			/** Who is signed in. Only the sign-in and sign-out pages can be opened without this. */
+			participant?: Participant;
+		}
 		// interface PageData {}
 		// interface PageState {}
 		// interface Platform {}

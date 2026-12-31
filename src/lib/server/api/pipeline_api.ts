@@ -17,6 +17,9 @@ export interface PipelineApi {
 		input: NewParticipant,
 	): Promise<Result<Participant, NewParticipant>>;
 
+	/** Everyone on our side, in order of name */
+	list_participants(): Promise<Participant[]>;
+
 	/**
 	 * Logs an interaction, along with the customer and workload it's about if they're new.
 	 */
