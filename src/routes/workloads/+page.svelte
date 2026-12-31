@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import { describe_stage } from '#lib/attributes.ts';
 	import Filters from '#lib/components/Filters.svelte';
 	import ResultPages from '#lib/components/ResultPages.svelte';
@@ -13,7 +14,7 @@
 	<title>Workloads · Pipeline</title>
 </svelte:head>
 
-<h1>Workloads</h1>
+<h1><Icon name="workload" /> Workloads</h1>
 
 <Filters {...data} action={data.path} filters={data.search.filters}>
 	<ResultPages

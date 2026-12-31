@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import SuggestionText from '#lib/components/SuggestionText.svelte';
 	import type {
 		Customer,
@@ -16,7 +17,7 @@
 	const customer_name = $derived(get_url_name(customer));
 </script>
 
-<h1>Add event for {customer.name}</h1>
+<h1><Icon name="add_event" /> Add event for {customer.name}</h1>
 
 <h2>Which workload is it about?</h2>
 <ul class="plain">

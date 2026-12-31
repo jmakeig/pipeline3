@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import '../app.css';
 	import { page } from '$app/state';
 	import favicon from '#lib/assets/favicon.svg';
@@ -18,10 +19,10 @@
 	let { data, children }: LayoutProps = $props();
 
 	const pages = [
-		{ url: '/customers', name: 'Customers' },
-		{ url: '/workloads', name: 'Workloads' },
-		{ url: '/reports/velocity', name: 'Velocity' },
-	];
+		{ url: '/customers', name: 'Customers', icon: 'customer' },
+		{ url: '/workloads', name: 'Workloads', icon: 'workload' },
+		{ url: '/reports/velocity', name: 'Velocity', icon: 'velocity' },
+	] as const;
 
 	const search_text = $derived(
 		page.url.pathname === '/search'
@@ -43,16 +44,20 @@
 <a class="skip_link" href="#main">Skip to content</a>
 
 <header>
-	<a class="home" href="/">Pipeline</a>
+	<a class="home" href="/"><Icon name="pipeline" /><span>Pipeline</span></a>
 	{#if data.participant}
 		<!-- Pages about a customer or workload fill it in. -->
-		<a class="add" href={page.data.add_event_url ?? '/events/new'}>Add event</a>
+		<a class="add" href={page.data.add_event_url ?? '/events/new'}>
+			<span class="icon"><Icon name="add_event" /></span>
+			Add event
+		</a>
 		<nav aria-label="Main">
-			{#each pages as { url, name } (url)}
+			{#each pages as { url, name, icon } (url)}
 				<a
 					href={url}
 					aria-current={page.url.pathname === url ? 'page' : undefined}
 				>
+					<Icon name={icon} />
 					{name}
 				</a>
 			{/each}
@@ -82,7 +87,8 @@
 		</search>
 		<form class="account" method="post" action="/sign-out">
 			<a class="participant" href={get_participant_url(data.participant)}>
-				{data.participant.name}
+				<Icon name="participant" />
+				<span>{data.participant.name}</span>
 			</a>
 			<button class="quiet">Sign out</button>
 		</form>
@@ -107,7 +113,8 @@
 
 	nav {
 		display: flex;
-		gap: var(--space_l);
+		flex-wrap: wrap;
+		gap: var(--space_xs) var(--space_m);
 	}
 
 	nav a[aria-current] {
@@ -156,9 +163,33 @@
 
 	.participant {
 		color: inherit;
+		min-width: 0;
+	}
+
+	.participant span {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+
+	/* On a phone, there's no space for both the icons and the text of these. */
+	@media (width < 48rem) {
+		.add .icon {
+			display: none;
+		}
+
+		.home {
+			font-size: 1.5rem;
+		}
+
+		/* Still there for screen readers */
+		.home span {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
 	}
 
 	.skip_link {

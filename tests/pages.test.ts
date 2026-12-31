@@ -369,6 +369,8 @@ describe('pages', { concurrency: 4 }, () => {
 			await field.getAttribute('aria-activedescendant'),
 			await chosen.getAttribute('id'),
 		);
+		// Only the icon says that something is a workload, so it needs a label.
+		await page.getByRole('option', { name: 'Workload Customer 360' }).waitFor();
 		// The options are links themselves, because they can't have links in them.
 		assert.equal(await chosen.getAttribute('href'), '/customers/globex');
 		assert.equal(await list.locator('[role=option] a').count(), 0);
@@ -448,13 +450,13 @@ describe('pages', { concurrency: 4 }, () => {
 
 	test('links between customers, workloads, and participants', async () => {
 		const page = await app.open(setting, '/customers/acme-corp');
-		await page.getByRole('link', { name: /^Fraud Detection/ }).click();
+		await page.getByRole('link', { name: /^Workload Fraud Detection/ }).click();
 		await page.getByRole('heading', { name: 'Fraud Detection' }).waitFor();
 		await page.locator('dl').getByRole('link').first().click();
 		await page
 			.getByRole('heading', { level: 1, name: /Alex Kim|Sam Ortiz/ })
 			.waitFor();
-		await page.getByRole('link', { name: /^Fraud Detection/ }).click();
+		await page.getByRole('link', { name: /^Workload Fraud Detection/ }).click();
 		await page.getByRole('heading', { name: 'Fraud Detection' }).waitFor();
 		await page.getByRole('link', { name: 'Acme Corp' }).click();
 		await page.getByRole('heading', { name: 'Acme Corp', level: 1 }).waitFor();

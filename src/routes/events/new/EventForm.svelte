@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import { enhance } from '$app/forms';
 	import { FormFields } from '#lib/components/form_fields.ts';
 	import ChoiceField from '#lib/components/ChoiceField.svelte';
@@ -121,7 +122,7 @@
 		);
 </script>
 
-<h1>Add event</h1>
+<h1><Icon name="add_event" /> Add event</h1>
 
 <div class="about">
 	<div id="about_name">

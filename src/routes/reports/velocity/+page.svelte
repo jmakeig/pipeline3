@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import Filters from '#lib/components/Filters.svelte';
 	import { list_facet_choices } from '#lib/facets.ts';
 	import { format_day, format_number } from '#lib/format.ts';
@@ -64,7 +65,7 @@
 	<title>Sales velocity · Pipeline</title>
 </svelte:head>
 
-<h1>Sales velocity</h1>
+<h1><Icon name="velocity" /> Sales velocity</h1>
 
 {#snippet figures({ median, average, count }: DurationSummary)}
 	<td class="median">{format_days(median)}</td>

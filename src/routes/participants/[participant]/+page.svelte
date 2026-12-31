@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import SuggestionText from '#lib/components/SuggestionText.svelte';
 	import type { Role } from '#lib/server/api/pipeline_api.ts';
 	import { get_customer_url, get_workload_url } from '#lib/urls.ts';
@@ -19,11 +20,12 @@
 	<title>{person.name} · Pipeline</title>
 </svelte:head>
 
+<small><Icon name="participant" /> Participant</small>
 <h1>{person.name}</h1>
 <p>{person.email}</p>
 
 <section>
-	<h2>Workloads</h2>
+	<h2><Icon name="workload" /> Workloads</h2>
 	<ul class="plain">
 		{#each data.participation.workloads as { workload, role } (workload.id)}
 			<li>
@@ -45,7 +47,7 @@
 </section>
 
 <section>
-	<h2>Customers</h2>
+	<h2><Icon name="customer" /> Customers</h2>
 	<ul class="plain">
 		{#each data.participation.customers as { customer, role } (customer.id)}
 			<li>

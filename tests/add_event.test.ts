@@ -77,7 +77,7 @@ describe('adding an event', { concurrency: 4 }, () => {
 				page,
 				setting,
 				setting.typed,
-				new RegExp(`^${setting.workload}`),
+				new RegExp(`^Workload ${setting.workload}`),
 			);
 			await page.getByLabel('What happened?').fill(`Demo ${suffix}`);
 			await page.getByLabel('Stage').selectOption('Refine');
@@ -186,7 +186,9 @@ describe('adding an event', { concurrency: 4 }, () => {
 		const page = await open({ device: 'desktop', has_javascript: true });
 		const field = page.getByRole('combobox', { name: /Which workload/ });
 		await field.pressSequentially('customer 360');
-		await page.getByRole('option', { name: /^Customer 360/ }).waitFor();
+		await page
+			.getByRole('option', { name: /^Workload Customer 360/ })
+			.waitFor();
 		await page.keyboard.press('Escape');
 		assert.equal(await field.getAttribute('aria-expanded'), 'false');
 		await page.keyboard.press('ArrowDown');
@@ -241,7 +243,9 @@ describe('adding an event', { concurrency: 4 }, () => {
 			'/events/new?customer=acme-corp&new_workload=',
 		);
 		await page.getByLabel('Workload’s name').fill('Fraud detecting');
-		await page.getByRole('link', { name: /^Fraud Detection/ }).waitFor();
+		await page
+			.getByRole('link', { name: /^Workload Fraud Detection/ })
+			.waitFor();
 		await page.context().close();
 	});
 

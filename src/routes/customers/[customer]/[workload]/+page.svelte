@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import Attributes from '#lib/components/Attributes.svelte';
 	import Timeline from '#lib/components/Timeline.svelte';
 	import {
@@ -22,10 +23,15 @@
 {#if data.added}<p role="status">Event added.</p>{/if}
 
 <small>
-	Workload of <a href={get_customer_url(customer)}>{customer.name}</a>
+	<Icon name="workload" /> Workload of
+	<a href={get_customer_url(customer)}>{customer.name}</a>
 </small>
 <h1>{name}</h1>
-<p><a class="button" href={data.add_event_url}>Add event</a></p>
+<p>
+	<a class="button" href={data.add_event_url}>
+		<Icon name="add_event" /> Add event
+	</a>
+</p>
 
 <Attributes
 	entity={workload}
@@ -35,7 +41,7 @@
 />
 
 <section>
-	<h2>History</h2>
+	<h2><Icon name="event" /> History</h2>
 	<Timeline
 		events={data.events}
 		context={data}

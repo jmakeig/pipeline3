@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import { describe_value } from '#lib/attributes.ts';
 	import Filters from '#lib/components/Filters.svelte';
 	import ResultPages from '#lib/components/ResultPages.svelte';
@@ -22,7 +23,7 @@
 	<title>Customers · Pipeline</title>
 </svelte:head>
 
-<h1>Customers</h1>
+<h1><Icon name="customer" /> Customers</h1>
 
 <Filters
 	{...data}

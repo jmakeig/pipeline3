@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import { describe_stage, describe_value } from '#lib/attributes.ts';
 	import Filters from '#lib/components/Filters.svelte';
 	import ResultPages from '#lib/components/ResultPages.svelte';
@@ -64,7 +65,10 @@
 	matched_comment,
 }: Extract<(typeof data.results)[number], { type: 'customer' }>)}
 	<div class="card">
-		<h2><a href={get_customer_url(customer)}>{customer.name}</a></h2>
+		<h2>
+			<Icon name="customer" />
+			<a href={get_customer_url(customer)}>{customer.name}</a>
+		</h2>
 		<small>
 			{[
 				'Customer',

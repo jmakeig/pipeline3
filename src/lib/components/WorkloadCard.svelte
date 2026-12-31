@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import { page } from '$app/state';
 	import { format_date } from '#lib/format.ts';
 	import type { WorkloadSummary } from '#lib/server/api/pipeline_api.ts';
@@ -21,6 +22,7 @@
 
 <div class="card">
 	<h2>
+		<Icon name="workload" label="Workload" />
 		<a href={get_workload_url(workload.customer, workload)}>
 			{workload.name ?? 'Unnamed workload'}
 		</a>

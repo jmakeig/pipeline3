@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import { page } from '$app/state';
 	import { format_date } from '#lib/format.ts';
 	import type {
@@ -39,10 +40,13 @@
 </script>
 
 {#if suggestion.type === 'workload'}
-	<strong>{suggestion.workload.name ?? 'Unnamed workload'}</strong>
+	<strong>
+		<Icon name="workload" label="Workload" />
+		{suggestion.workload.name ?? 'Unnamed workload'}
+	</strong>
 	<small>{describe(suggestion.workload)}</small>
 {:else}
-	<strong>{suggestion.customer.name}</strong>
+	<strong><Icon name="customer" /> {suggestion.customer.name}</strong>
 	<small>Customer</small>
 {/if}
 {#if comment}<small class="comment">“{comment}”</small>{/if}

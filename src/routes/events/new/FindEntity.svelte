@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import SuggestionText from '#lib/components/SuggestionText.svelte';
 	import TypeAhead from '#lib/components/TypeAhead.svelte';
 	import type { Suggestion } from '#lib/server/api/pipeline_api.ts';
@@ -28,7 +29,7 @@
 	}
 </script>
 
-<h1>Add event</h1>
+<h1><Icon name="add_event" /> Add event</h1>
 
 <form action="/events/new">
 	<TypeAhead

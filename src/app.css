@@ -117,6 +117,13 @@ a {
 	text-underline-offset: 0.15em;
 }
 
+/* Next to an icon, only the text is underlined, not the space between them. */
+a:has(> svg, > .icon) {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space_xs);
+}
+
 :focus-visible {
 	outline: 3px solid var(--accent);
 	outline-offset: 2px;

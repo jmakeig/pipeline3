@@ -31,6 +31,7 @@ The application should be a web app using modern HTML and CSS for rendering.
     * After an error, show the form again with what the user entered and a message next to each problem
     * Without JavaScript, picking from a type-ahead becomes a search that loads a page of results to choose from
 * No CSS framework (such as Tailwind). Default to global styles for fonts, colors, and default layout (e.g. `label` and `input` or `header` and `nav`)
+* Icons: `Icon.svelte`, with the few that are used copied from [Tabler Icons](https://tabler.io/icons) (MIT license) into `icons.ts`, not a package. Customers, workloads, participants, events, and velocity always have the same icon. The app’s own is also the favicon. An icon is decorative, unless it’s the only thing that says what something is. Then it needs a `label`.
 
 ## Localization
 
