@@ -207,7 +207,7 @@ describe('pages', { concurrency: 4 }, () => {
 			await page.waitForURL(
 				'**/velocity?step=3-4&compare_by=region&region=emea',
 			);
-			await page.getByText('for 1 workload.').waitFor();
+			await page.getByText('1 workload', { exact: true }).waitFor();
 
 			const in_progress = page.locator('details.section');
 			assert.equal(await in_progress.count(), 1);
@@ -344,6 +344,35 @@ describe('pages', { concurrency: 4 }, () => {
 		// Goes to the last page, and leaves out what doesn't apply to customers.
 		await page.goto('/customers?industry=education&stage=3&page=99');
 		assert.match(page.url(), /\/customers\?industry=education&page=2$/);
+		await page.context().close();
+	});
+
+	test('assistive technology can follow the suggestions', async () => {
+		const page = await app.open({ device: 'phone', has_javascript: true }, '/');
+		const field = page.getByRole('combobox', { name: 'Search' });
+		const list = page.getByRole('listbox', { includeHidden: true });
+		// An empty list isn't valid, so there's none until there are suggestions.
+		assert.equal(await list.count(), 0);
+		assert.equal(await field.getAttribute('aria-controls'), null);
+
+		await field.fill('globex');
+		await list.waitFor();
+		assert.equal(
+			await field.getAttribute('aria-controls'),
+			await list.getAttribute('id'),
+		);
+		await page.keyboard.press('ArrowDown');
+		const chosen = page.getByRole('option', { selected: true });
+		assert.equal(
+			await field.getAttribute('aria-activedescendant'),
+			await chosen.getAttribute('id'),
+		);
+		// The options are links themselves, because they can't have links in them.
+		assert.equal(await chosen.getAttribute('href'), '/customers/globex');
+		assert.equal(await list.locator('[role=option] a').count(), 0);
+
+		await page.keyboard.press('Escape');
+		assert.equal(await list.count(), 0);
 		await page.context().close();
 	});
 

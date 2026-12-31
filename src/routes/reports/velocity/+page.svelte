@@ -129,14 +129,18 @@
 	{/snippet}
 
 	<div>
+		<p>
+			How many days workloads took between stages. Going back to an earlier
+			stage and time spent inactive count too.
+		</p>
+		<!-- Only what changes along with the filters, because screen readers read all of it. -->
 		<p role="status">
-			How many days workloads took between stages, for
 			{data.total === 1
 				? '1 workload'
 				: `${format_number(data.total, data.locale)} workloads`}{data.options
 				.as_of
 				? `, as recorded by the end of ${format_day(data.options.as_of, data.locale)}`
-				: ''}. Going back to an earlier stage and time spent inactive count too.
+				: ''}
 		</p>
 
 		<table>

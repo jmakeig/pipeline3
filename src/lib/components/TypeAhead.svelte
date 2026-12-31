@@ -137,11 +137,16 @@
 
 {#snippet option(index: number, url: string, content: import('svelte').Snippet)}
 	<!-- Keys are handled by the field, which keeps the focus. -->
-	<li id="{id}_{index}" role="option" aria-selected={index === active}>
-		<a href={url} tabindex="-1" onmousedown={(event) => event.preventDefault()}>
-			{@render content()}
-		</a>
-	</li>
+	<a
+		id="{id}_{index}"
+		href={url}
+		role="option"
+		aria-selected={index === active}
+		tabindex="-1"
+		onmousedown={(event) => event.preventDefault()}
+	>
+		{@render content()}
+	</a>
 {/snippet}
 
 <label for={id} class={{ visually_hidden: is_compact }}>{label}</label>
@@ -159,7 +164,7 @@
 		onblur={() => (is_open = false)}
 		role="combobox"
 		aria-expanded={is_expanded}
-		aria-controls="{id}_options"
+		aria-controls={is_expanded ? `${id}_options` : undefined}
 		aria-autocomplete="list"
 		aria-activedescendant={is_expanded && active >= 0
 			? `${id}_${active}`
@@ -171,16 +176,18 @@
 		placeholder={is_compact ? label : undefined}
 		{autofocus}
 	/>
-	<ul id="{id}_options" role="listbox" aria-label={label} hidden={!is_expanded}>
-		{#each suggestions as suggestion, index (get_url(suggestion))}
-			{#snippet content()}<SuggestionText {suggestion} />{/snippet}
-			{@render option(index, urls[index]!, content)}
-		{/each}
-		{#if last_option}
-			{#snippet content()}{last_option.text}{/snippet}
-			{@render option(suggestions.length, last_option.url, content)}
-		{/if}
-	</ul>
+	{#if is_expanded}
+		<div class="options" id="{id}_options" role="listbox" aria-label={label}>
+			{#each suggestions as suggestion, index (get_url(suggestion))}
+				{#snippet content()}<SuggestionText {suggestion} />{/snippet}
+				{@render option(index, urls[index]!, content)}
+			{/each}
+			{#if last_option}
+				{#snippet content()}{last_option.text}{/snippet}
+				{@render option(suggestions.length, last_option.url, content)}
+			{/if}
+		</div>
+	{/if}
 	<div class="visually_hidden" role="status">
 		{#if is_expanded}
 			{suggestions.length === 1
@@ -195,7 +202,7 @@
 		position: relative;
 	}
 
-	ul {
+	.options {
 		position: absolute;
 		inset: calc(100% + var(--space_xs)) 0 auto;
 		z-index: 1;
@@ -207,7 +214,6 @@
 		border-radius: var(--radius);
 		background: var(--surface);
 		box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.2);
-		list-style: none;
 	}
 
 	a {
@@ -219,7 +225,7 @@
 		text-decoration: none;
 	}
 
-	[aria-selected='true'] a {
+	[aria-selected='true'] {
 		outline: 2px solid var(--accent);
 		background: var(--background);
 	}
