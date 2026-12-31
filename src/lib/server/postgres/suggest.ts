@@ -1,5 +1,6 @@
 import type { PoolClient } from 'pg';
 import { is_id } from '../api/labels.ts';
+import { clean_text } from '../api/text.ts';
 import type {
 	CustomerSummary,
 	Suggestion,
@@ -20,7 +21,7 @@ export async function suggest(
 	client: PoolClient,
 	{ text, types, similar_names }: SuggestionQuery,
 ): Promise<Suggestion[]> {
-	const typed = text.trim().slice(0, max_text_length);
+	const typed = clean_text(text).slice(0, max_text_length);
 	if (!typed) return [];
 	const customer_id = similar_names?.customer_id ?? null;
 	if (customer_id && !is_id(customer_id)) return [];
@@ -85,7 +86,7 @@ export async function suggest(
 				array_position($2, m.type),
 				case when m.is_name_match then m.name_score end desc,
 				m.valid_time desc nulls last,
-				lower(m.name) nulls last,
+				m.name collate "unicode" nulls last,
 				m.id
 			limit $6`,
 		[

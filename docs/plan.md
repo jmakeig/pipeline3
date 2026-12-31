@@ -11,12 +11,12 @@ Sources: [user-spec.md](user-spec.md) and [technical-spec.md](technical-spec.md)
 | 1. User spec Q&A | **Done** (2026-12-31) |
 | 2. Technical spec Q&A | **Spec updated** (2026-12-31): awaiting Justin's review |
 | 3. Implementation plan | **Drafted** (2026-12-31): awaiting Justin's review |
-| 4. Build | **Milestones 1 to 4 built** (2026-12-31): awaiting Justin's review of milestone 4 |
+| 4. Build | **Milestones 1 to 5 built** (2026-12-31): awaiting Justin's review of milestone 5 |
 
 **Next steps:**
 
-1. Justin reviews milestone 4: adding an event, on a phone and in a wide window.
-2. Start milestone 5. Besides the pages, it adds moving an event earlier within its day, which needs the timeline.
+1. Justin reviews milestone 5: the customer, workload and participant pages.
+2. Start milestone 6.
 
 ## Implementation plan
 
@@ -119,6 +119,9 @@ After these: Google sign-in, then staging, then production.
 | D71 | 2026-12-31 | **`null` means something exists but has no value; `undefined` means it isn't there.** In an event's changes, `null` clears an attribute and leaving it out means it wasn't mentioned. |
 | D72 | 2026-12-31 | `playwright` is approved, with Chromium and WebKit, to check pages in a real browser. |
 | D73 | 2026-12-31 | **Dates, numbers, and currency follow the user's locale**, which comes from the browser's `Accept-Language` header, so it needs no cookie or JavaScript. Amounts are always US dollars, and are also read in that locale. Text stays in English. |
+| D74 | 2026-12-31 | **An event's place in the timeline is chosen when adding it**, because saved events can't change (D26). It can go before another event of the same day, or have the same valid time as one, to change what was true then. In both cases the form starts with the values from that time. _Assumed unless Justin objects._ |
+| D75 | 2026-12-31 | A customer's history shows only the events about the customer as a whole. Each workload has its own. _Assumed unless Justin objects._ |
+| D76 | 2026-12-31 | **Databases use UTF-8, UTC, and PostgreSQL's own collation**, and names shown to people are sorted with `collate "unicode"`. Names are duplicates if they differ only in case or Unicode form. Sorting doesn't depend on the user's language, and search doesn't fully ignore accents. |
 
 ## To-do
 

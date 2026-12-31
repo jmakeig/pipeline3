@@ -1,4 +1,5 @@
 import { error, fail, redirect } from '@sveltejs/kit';
+import { accumulate } from '#lib/server/api/accumulate.ts';
 import type { Suggestion } from '#lib/server/api/pipeline_api.ts';
 import { validate_new_event } from '#lib/server/api/validation.ts';
 import {
@@ -12,6 +13,8 @@ import {
 	time_zone_cookie,
 	time_zone_cookie_max_age,
 } from '#lib/time_zone.ts';
+import { list_time_zones } from '#lib/server/time_zones.ts';
+import { get_event_page_url } from '#lib/urls.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 // What the event is about is in the URL, so each step is an ordinary link or search form. Nothing is
@@ -23,6 +26,12 @@ import type { Actions, PageServerLoad } from './$types';
 // /events/new?customer=acme-corp&new_workload=Fraud  … a new workload, whose name can be empty
 // /events/new?customer=acme-corp&about=customer      … only the customer
 // /events/new?new_customer=Acme                      … a new customer
+//
+// For an existing customer or workload, these place the event among the earlier ones, and the form
+// starts with the values from back then:
+//
+// …&before=<event ID>                                Right before that event, on the same day
+// …&same_as=<event ID>                               At the same time as that event
 
 async function get_target(params: URLSearchParams) {
 	const new_customer = params.get('new_customer');
@@ -70,6 +79,27 @@ function find_similar(
 	});
 }
 
+/** The existing events, and which of them the new event is placed at */
+async function get_placement(
+	params: URLSearchParams,
+	entity: Parameters<typeof api.list_events>[0] | null,
+) {
+	const events = entity ? await api.list_events(entity) : [];
+	const before = params.get('before');
+	const same_as = params.get('same_as');
+	const index = events.findIndex(({ id }) => id === (same_as ?? before));
+	if (index < 0) {
+		if (before || same_as) error(404);
+		return { events, before: null, same_as: null, values: null };
+	}
+	return {
+		events,
+		before: same_as ? null : events[index]!,
+		same_as: same_as ? events[index]! : null,
+		values: accumulate(events.slice(same_as ? index : index + 1)),
+	};
+}
+
 export const load: PageServerLoad = async ({ url, cookies }) => {
 	const target = await get_target(url.searchParams);
 	if (!target) {
@@ -91,22 +121,48 @@ export const load: PageServerLoad = async ({ url, cookies }) => {
 	}
 
 	const is_new = customer === null || (is_about_workload && !workload);
-	const [choices, participants, similar, workloads] = await Promise.all([
-		api.list_choices(),
-		api.list_participants(),
-		is_new
-			? find_similar(
-					customer ? 'workload' : 'customer',
-					new_name,
-					customer?.id ?? null,
-				)
-			: [],
-		customer && workload ? api.list_workloads(customer.id) : [],
-	]);
+	const [choices, participants, similar, workloads, placement] =
+		await Promise.all([
+			api.list_choices(),
+			api.list_participants(),
+			is_new
+				? find_similar(
+						customer ? 'workload' : 'customer',
+						new_name,
+						customer?.id ?? null,
+					)
+				: [],
+			customer && workload ? api.list_workloads(customer.id) : [],
+			get_placement(
+				url.searchParams,
+				workload
+					? { type: 'workload', id: workload.id }
+					: customer && !is_about_workload
+						? { type: 'customer', id: customer.id }
+						: null,
+			),
+		]);
+	const { events, before, same_as, values } = placement;
 	return {
 		step: 'form' as const,
-		customer,
-		workload,
+		customer:
+			customer && values && !workload
+				? {
+						...customer,
+						...values,
+						// A customer always has these, even before it was created here.
+						name: values.name ?? customer.name,
+						label: values.label ?? customer.label,
+					}
+				: customer,
+		workload: workload && values ? { ...workload, ...values } : workload,
+		before,
+		same_as,
+		events: events.map(({ id, comment, valid_time }) => ({
+			id,
+			comment,
+			valid_time,
+		})),
 		workload_summary: workloads.find(({ id }) => id === workload?.id) ?? null,
 		is_about_workload,
 		new_name,
@@ -115,7 +171,7 @@ export const load: PageServerLoad = async ({ url, cookies }) => {
 		participants,
 		// Null if it isn't known yet
 		form_time_zone: get_time_zone(cookies),
-		time_zones: [...new Set(['UTC', ...Intl.supportedValuesOf('timeZone')])],
+		time_zones: list_time_zones(),
 	};
 };
 
@@ -151,6 +207,8 @@ export const actions: Actions = {
 			httpOnly: false,
 		});
 		const { workload_event_id, customer_event_id } = result.value;
-		redirect(303, `/events/${workload_event_id ?? customer_event_id}?added`);
+		const event_id = (workload_event_id ?? customer_event_id)!;
+		const event = (await api.get_event(event_id))!;
+		redirect(303, `${get_event_page_url(event)}?added=${event_id}`);
 	},
 };

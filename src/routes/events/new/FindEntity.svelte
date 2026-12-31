@@ -2,7 +2,7 @@
 	import SuggestionText from '#lib/components/SuggestionText.svelte';
 	import TypeAhead from '#lib/components/TypeAhead.svelte';
 	import type { Suggestion } from '#lib/server/api/pipeline_api.ts';
-	import { get_new_event_url, get_url_name } from '#lib/suggestions.ts';
+	import { get_new_event_url, get_url_name } from '#lib/urls.ts';
 
 	interface Props {
 		text: string;

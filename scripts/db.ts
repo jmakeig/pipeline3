@@ -4,6 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import pg from 'pg';
+import { create_database } from './create_database.ts';
 import { apply_changes, load_data } from './schema_changes.ts';
 
 const root = join(import.meta.dirname, '..');
@@ -19,14 +20,16 @@ async function recreate_database(database_url: URL): Promise<void> {
 			'Only a local database can be rebuilt, because rebuilding deletes all of its data',
 		);
 	}
-	const name = pg.escapeIdentifier(database_url.pathname.slice(1));
+	const name = database_url.pathname.slice(1);
 	const admin_url = new URL(database_url);
 	admin_url.pathname = '/postgres';
 	const client = new pg.Client({ connectionString: admin_url.href });
 	await client.connect();
 	try {
-		await client.query(`drop database if exists ${name} with (force)`);
-		await client.query(`create database ${name}`);
+		await client.query(
+			`drop database if exists ${pg.escapeIdentifier(name)} with (force)`,
+		);
+		await create_database(client, name);
 	} finally {
 		await client.end();
 	}

@@ -16,6 +16,35 @@ export function format_date(
 	});
 }
 
+/** A day without a time, like "2026-12-31", which is the same in every time zone */
+export function format_day(day: string, locale: string): string {
+	return format_date(new Date(`${day}T00:00:00Z`), locale, 'UTC');
+}
+
+/** The day that a time falls on, like "2026-12-31" */
+export function get_day(date: Date, time_zone: string): string {
+	const parts = new Intl.DateTimeFormat('en-US', {
+		timeZone: time_zone,
+		year: 'numeric',
+		month: '2-digit',
+		day: '2-digit',
+	}).formatToParts(date);
+	const get = (type: string) => parts.find((part) => part.type === type)!.value;
+	return `${get('year')}-${get('month')}-${get('day')}`;
+}
+
+/** E.g. "America/New York (UTC-05:00)". The offset is the one on this date, given daylight saving time. */
+export function format_time_zone(time_zone: string, date: Date): string {
+	const offset = new Intl.DateTimeFormat('en-US', {
+		timeZone: time_zone,
+		timeZoneName: 'longOffset',
+	})
+		.formatToParts(date)
+		.find(({ type }) => type === 'timeZoneName')!
+		.value.replace('GMT', '');
+	return `${time_zone.replaceAll('_', ' ')} (UTC${offset || '+00:00'})`;
+}
+
 /** E.g. "250,000" or "250.000" */
 export function format_number(number: number, locale: string): string {
 	return number.toLocaleString(locale, { maximumFractionDigits: 2 });

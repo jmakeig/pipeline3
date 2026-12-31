@@ -1,10 +1,12 @@
 <script lang="ts">
 	import '../app.css';
+	import { page } from '$app/state';
 	import favicon from '#lib/assets/favicon.svg';
 	import {
 		time_zone_cookie,
 		time_zone_cookie_max_age,
 	} from '#lib/time_zone.ts';
+	import { get_participant_url } from '#lib/urls.ts';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
@@ -25,9 +27,12 @@
 <header>
 	<a class="home" href="/">Pipeline</a>
 	{#if data.participant}
-		<a class="add" href="/events/new">Add event</a>
+		<!-- Pages about a customer or workload fill it in. -->
+		<a class="add" href={page.data.add_event_url ?? '/events/new'}>Add event</a>
 		<form method="post" action="/sign-out">
-			<span class="participant">{data.participant.name}</span>
+			<a class="participant" href={get_participant_url(data.participant)}>
+				{data.participant.name}
+			</a>
 			<button class="quiet">Sign out</button>
 		</form>
 	{/if}
@@ -58,6 +63,7 @@
 	}
 
 	.participant {
+		color: inherit;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;

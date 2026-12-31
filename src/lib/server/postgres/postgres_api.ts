@@ -13,11 +13,13 @@ import type {
 	Status,
 	Workload,
 } from '../api/pipeline_api.ts';
+import { clean_text } from '../api/text.ts';
 import { validate_new_participant } from '../api/validation.ts';
 import { create_event } from './create_event.ts';
 import { in_transaction, with_client } from './database.ts';
-import { get_event, list_workloads } from './summaries.ts';
+import { get_event, get_participation, list_workloads } from './summaries.ts';
 import { suggest } from './suggest.ts';
+import { list_events } from './timeline.ts';
 
 export function create_postgres_api(pool: Pool): PipelineApi {
 	async function query<Row extends object>(
@@ -88,7 +90,7 @@ export function create_postgres_api(pool: Pool): PipelineApi {
 					[
 						email,
 						input.label ?? to_label(email.split('@')[0]!),
-						input.name.trim(),
+						clean_text(input.name),
 					],
 				);
 				return { ok: true, value: rows[0]! };
@@ -98,7 +100,7 @@ export function create_postgres_api(pool: Pool): PipelineApi {
 		list_participants: () =>
 			query<Participant>(
 				`select participant as id, email, label, name
-					from pipeline.participant order by lower(name), label`,
+					from pipeline.participant order by name collate "unicode", label`,
 			),
 
 		create_event: (input: NewEvent) => create_event(pool, input),
@@ -109,8 +111,16 @@ export function create_postgres_api(pool: Pool): PipelineApi {
 
 		async find_customer(label_or_id) {
 			if (is_id(label_or_id)) return get_customer(label_or_id);
+			// The current label comes first, then whoever used it last.
 			const [row] = await query<{ id: string }>(
-				'select customer as id from pipeline.customer where label = $1',
+				`select customer as id from (
+						select customer, null::timestamptz as valid_time, null::timestamptz as system_time
+						from pipeline.customer where label = $1
+						union all
+						select customer, valid_time, system_time
+						from pipeline.customer_event where label = $1
+					) x
+					order by valid_time desc nulls first, system_time desc limit 1`,
 				[label_or_id],
 			);
 			return row && get_customer(row.id);
@@ -122,11 +132,33 @@ export function create_postgres_api(pool: Pool): PipelineApi {
 				return workload?.customer_id === customer_id ? workload : undefined;
 			}
 			const [row] = await query<{ id: string }>(
-				'select workload as id from pipeline.workload where customer = $1 and label = $2',
+				`select workload as id from (
+						select workload, null::timestamptz as valid_time, null::timestamptz as system_time
+						from pipeline.workload where customer = $1 and label = $2
+						union all
+						select workload, valid_time, system_time
+						from pipeline.workload_event where customer = $1 and label = $2
+					) x
+					order by valid_time desc nulls first, system_time desc limit 1`,
 				[customer_id, label_or_id],
 			);
 			return row && get_workload(row.id);
 		},
+
+		async find_participant(label_or_id) {
+			const [participant] = await query<Participant>(
+				`select participant as id, email, label, name from pipeline.participant
+					where ${is_id(label_or_id) ? 'participant' : 'label'} = $1`,
+				[label_or_id],
+			);
+			return participant;
+		},
+
+		get_participation: (participant_id) =>
+			with_client(pool, (client) => get_participation(client, participant_id)),
+
+		list_events: ({ type, id }) =>
+			with_client(pool, (client) => list_events(client, type, id)),
 
 		get_event: (id) => with_client(pool, (client) => get_event(client, id)),
 
@@ -139,7 +171,7 @@ export function create_postgres_api(pool: Pool): PipelineApi {
 		async list_choices() {
 			const list = (table: string) =>
 				query<Choice>(
-					`select ${table} as id, name, is_retired from pipeline.${table} order by lower(name)`,
+					`select ${table} as id, name, is_retired from pipeline.${table} order by name collate "unicode"`,
 				);
 			const [
 				stages,

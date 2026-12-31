@@ -54,6 +54,13 @@ create table if not exists pipeline.participant (
 	constraint participant_label_unique unique (label)
 );
 
+-- What makes two names the same: this ignores case, including "ß" and "SS", and the different ways to
+-- write a letter such as "é" in Unicode.
+create or replace function pipeline.name_key(name text)
+returns text
+language sql immutable strict parallel safe
+return normalize(casefold(normalize(name, NFC)), NFC);
+
 -- The name and label of a customer or workload are copies of the accumulated values from its
 -- events. They're stored here only so that the database can enforce that they're unique.
 
@@ -64,7 +71,7 @@ create table if not exists pipeline.customer (
 	created_at timestamptz not null,
 	constraint customer_label_unique unique (label)
 );
-create unique index if not exists customer_name_unique on pipeline.customer (lower(name));
+create unique index if not exists customer_name_unique on pipeline.customer (pipeline.name_key(name));
 
 create table if not exists pipeline.workload (
 	workload uuid primary key default uuidv7(),
@@ -77,7 +84,7 @@ create table if not exists pipeline.workload (
 	-- Lets an event refer to both, so that a workload always belongs to its event's customer
 	unique (customer, workload)
 );
-create unique index if not exists workload_name_unique on pipeline.workload (customer, lower(name));
+create unique index if not exists workload_name_unique on pipeline.workload (customer, pipeline.name_key(name));
 
 -- Events. A column that isn't listed in set_attributes wasn't mentioned by the event. One that is
 -- listed but null was cleared.

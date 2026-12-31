@@ -17,7 +17,7 @@
 {:else if data.step === 'choose_workload'}
 	<ChooseWorkload {...data} />
 {:else}
-	{#key `${data.customer?.id} ${data.workload?.id} ${data.is_about_workload} ${data.new_name}`}
+	{#key `${data.customer?.id} ${data.workload?.id} ${data.is_about_workload} ${data.new_name} ${data.before?.id} ${data.same_as?.id}`}
 		<EventForm {data} {form} author={data.participant!.id} />
 	{/key}
 {/if}

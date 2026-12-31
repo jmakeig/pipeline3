@@ -119,6 +119,15 @@ $$;
 
 
 --
+-- Name: name_key(text); Type: FUNCTION; Schema: pipeline; Owner: -
+--
+
+CREATE FUNCTION pipeline.name_key(name text) RETURNS text
+    LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
+    RETURN NORMALIZE(casefold(NORMALIZE(name, NFC)), NFC);
+
+
+--
 -- Name: stage_duration_at(timestamp with time zone); Type: FUNCTION; Schema: pipeline; Owner: -
 --
 
@@ -886,7 +895,7 @@ CREATE INDEX customer_event_order ON pipeline.customer_event USING btree (custom
 -- Name: customer_name_unique; Type: INDEX; Schema: pipeline; Owner: -
 --
 
-CREATE UNIQUE INDEX customer_name_unique ON pipeline.customer USING btree (lower(name));
+CREATE UNIQUE INDEX customer_name_unique ON pipeline.customer USING btree (pipeline.name_key(name));
 
 
 --
@@ -900,7 +909,7 @@ CREATE INDEX workload_event_order ON pipeline.workload_event USING btree (worklo
 -- Name: workload_name_unique; Type: INDEX; Schema: pipeline; Owner: -
 --
 
-CREATE UNIQUE INDEX workload_name_unique ON pipeline.workload USING btree (customer, lower(name));
+CREATE UNIQUE INDEX workload_name_unique ON pipeline.workload USING btree (customer, pipeline.name_key(name));
 
 
 --

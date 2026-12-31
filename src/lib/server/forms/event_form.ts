@@ -126,6 +126,8 @@ export function parse_event_form(
 	}
 
 	const date = get('valid_time');
+	const before_event = get('before_event') || undefined;
+	const same_as_event = get('same_as_event');
 	return {
 		input: {
 			author,
@@ -149,7 +151,11 @@ export function parse_event_form(
 						}
 					: { id: target.workload },
 			comment: get('comment'),
-			valid_time: date ? { date } : undefined,
+			valid_time: same_as_event
+				? { same_as_event }
+				: date
+					? { date, before_event }
+					: undefined,
 			time_zone: get('time_zone'),
 			customer_changes,
 			workload_changes,

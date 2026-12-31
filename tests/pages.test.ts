@@ -1,0 +1,233 @@
+import assert from 'node:assert/strict';
+import { after, before, describe, test } from 'node:test';
+import type { Page } from 'playwright';
+import { on, type TestApi } from './test_api.ts';
+import {
+	check_fits,
+	start_test_app,
+	type Setting,
+	type TestApp,
+} from './test_app.ts';
+
+let app: TestApp;
+let t: TestApi;
+before(async () => {
+	app = await start_test_app('pages');
+	t = app.t;
+});
+after(() => app.stop());
+
+const path_of = (page: Page) => new URL(page.url()).pathname;
+/** The comments in the history, starting with the latest */
+const get_comments = (page: Page) =>
+	page.locator('ol > li .comment').allTextContents();
+
+const settings: Setting[] = [
+	{ device: 'phone', has_javascript: true },
+	{ device: 'phone', has_javascript: false },
+	{ device: 'desktop', has_javascript: true },
+];
+
+// Each test has its own browser window and changes different data, so several can run at once.
+describe('pages', { concurrency: 4 }, () => {
+	for (const setting of settings) {
+		const name = `${setting.device}, ${setting.has_javascript ? 'with' : 'without'} JavaScript`;
+
+		test(`an event changes the values and history (${name})`, async () => {
+			const { customer, workload } = await t.start_workload(
+				`Changing ${name.replace(/\W+/g, ' ')}`,
+			);
+			const page = await app.open(
+				setting,
+				`/customers/${customer}/${workload}`,
+			);
+			await check_fits(page);
+			assert.deepEqual(await get_comments(page), ['A comment', 'Created']);
+			await page
+				.getByRole('main')
+				.getByRole('link', { name: 'Add event', exact: true })
+				.click();
+			await page.getByLabel('What happened?').fill('They’re interested');
+			await page.getByLabel('Stage').selectOption('Qualify');
+			await page.getByText('More about the workload').click();
+			await page.getByLabel('Workload’s name').fill('Data Mesh');
+			await app.save(page, setting);
+
+			await page
+				.getByRole('heading', { name: 'Data Mesh', level: 1 })
+				.waitFor();
+			assert.match(path_of(page), /^\/customers\/changing-.*\/data-mesh$/);
+			assert.match(await page.locator('dl').innerText(), /Qualify\s+since/);
+			assert.deepEqual(await get_comments(page), [
+				'They’re interested',
+				'A comment',
+				'Created',
+			]);
+			assert.match(
+				await page.locator('ol > li').first().innerText(),
+				/Name: Data Mesh[^]*Stage: Qualify/,
+			);
+			await check_fits(page);
+			await page.context().close();
+		});
+
+		test(`placing an event before another on the same day (${name})`, async () => {
+			const { customer, workload, change } = await t.start_workload(
+				`Ordering ${name.replace(/\W+/g, ' ')}`,
+			);
+			await t.log({
+				customer: { id: customer },
+				workload: { id: workload },
+				comment: 'Lunch',
+				valid_time: on('2026-05-05'),
+			});
+			await change({ stage: 4 }, on('2026-05-06'));
+			const page = await app.open(
+				setting,
+				`/customers/${customer}/${workload}`,
+			);
+			const lunch = page.locator('ol > li', { hasText: 'Lunch' });
+			await lunch.getByText('Add an event here').click();
+			await lunch
+				.getByRole('link', { name: 'Something happened before this' })
+				.click();
+			assert.equal(
+				await page.getByLabel('When did it happen?').inputValue(),
+				'2026-05-05',
+			);
+			// Back then, there was no stage yet.
+			assert.equal(
+				await page.getByLabel('Stage').locator('option').first().innerText(),
+				'Not set',
+			);
+			await page.getByLabel('What happened?').fill('Breakfast');
+			await page.getByLabel('Stage').selectOption('Qualify');
+			await app.save(page, setting);
+			assert.deepEqual(await get_comments(page), [
+				'A comment',
+				'Lunch',
+				'Breakfast',
+				'A comment',
+				'Created',
+			]);
+			assert.match(await page.locator('dl').innerText(), /Negotiate/);
+			await page.context().close();
+		});
+
+		test(`changing what was true at a time (${name})`, async () => {
+			const { customer, workload, change } = await t.start_workload(
+				`Restating ${name.replace(/\W+/g, ' ')}`,
+			);
+			await change({ stage: 6, size: 100 }, on('2026-05-05'));
+			await change({ size: 200 }, on('2026-05-06'));
+			const page = await app.open(
+				setting,
+				`/customers/${customer}/${workload}`,
+			);
+			const event = page.locator('ol > li', { hasText: 'Stage: Go live' });
+			await event.getByText('Add an event here').click();
+			await event
+				.getByRole('link', { name: 'Change what was true at this time' })
+				.click();
+			await page.getByText('More about the workload').click();
+			// The size from back then, not the current one
+			assert.equal(await page.getByLabel('Size ($)').inputValue(), '100');
+			await page.getByLabel('Stage').selectOption('Refine');
+			await page.getByLabel('What happened?').fill('It was only a plan');
+			await app.save(page, setting);
+			assert.equal((await t.get_workload(workload)).size, 200);
+			// It never went live, so that doesn't count for velocity.
+			const history = await t.api.get_stage_history(workload);
+			assert.deepEqual(
+				history?.map(({ stage }) => stage),
+				[2],
+			);
+			await page.context().close();
+		});
+	}
+
+	const setting: Setting = { device: 'desktop', has_javascript: true };
+
+	test('picking a day offers the events of that day', async () => {
+		const { customer, workload, change } =
+			await t.start_workload('Picking a day');
+		await change({ stage: 1 }, on('2026-05-05'));
+		const page = await app.open(
+			setting,
+			`/events/new?customer=${customer}&workload=${workload}`,
+		);
+		assert.equal(await page.getByLabel('When on that day?').count(), 0);
+		await page.getByLabel('When did it happen?').fill('2026-05-05');
+		await page
+			.getByLabel('When on that day?')
+			.selectOption({ label: 'Before “A comment”' });
+		await page.getByLabel('What happened?').fill('Earlier');
+		await app.save(page, setting);
+		assert.deepEqual(await get_comments(page), [
+			'A comment',
+			'Earlier',
+			'A comment',
+			'Created',
+		]);
+		await page.context().close();
+	});
+
+	test('links between customers, workloads, and participants', async () => {
+		const page = await app.open(setting, '/customers/acme-corp');
+		await page.getByRole('link', { name: /^Fraud Detection/ }).click();
+		await page.getByRole('heading', { name: 'Fraud Detection' }).waitFor();
+		await page.locator('dl').getByRole('link').first().click();
+		await page
+			.getByRole('heading', { level: 1, name: /Alex Kim|Sam Ortiz/ })
+			.waitFor();
+		await page.getByRole('link', { name: /^Fraud Detection/ }).click();
+		await page.getByRole('heading', { name: 'Fraud Detection' }).waitFor();
+		await page.getByRole('link', { name: 'Acme Corp' }).click();
+		await page.getByRole('heading', { name: 'Acme Corp', level: 1 }).waitFor();
+		// The link at the top of the page also knows which customer it is.
+		await page
+			.getByRole('banner')
+			.getByRole('link', { name: 'Add event' })
+			.click();
+		await page
+			.getByRole('heading', { name: 'Add event for Acme Corp' })
+			.waitFor();
+		await page.context().close();
+	});
+
+	test('IDs, former labels, and events lead to the current address', async () => {
+		const { customer, workload, change } = await t.start_workload('Before Co');
+		await change({ name: 'Old', label: 'old' });
+		const { workload_event_id } = await change({ label: 'new' });
+		await t.log({
+			customer: { id: customer },
+			workload: null,
+			customer_changes: { label: 'after-co' },
+		});
+		const page = await app.open(setting, '/');
+		for (const [from, to] of [
+			[`/customers/${customer}`, '/customers/after-co'],
+			['/customers/before-co', '/customers/after-co'],
+			['/customers/before-co/old?x=1', '/customers/after-co/new?x=1'],
+			[`/customers/after-co/${workload}`, '/customers/after-co/new'],
+			[
+				`/events/${workload_event_id}`,
+				`/customers/after-co/new#event_${workload_event_id}`,
+			],
+			[`/participants/${t.author}`, '/participants/casey'],
+		] as const) {
+			await page.goto(from);
+			assert.equal(page.url(), new URL(to, page.url()).href, from);
+		}
+		for (const missing of [
+			'/customers/nobody',
+			'/customers/after-co/nothing',
+			'/participants/nobody',
+			`/events/${customer}`,
+			`/events/new?customer=after-co&workload=new&before=${customer}`,
+		]) {
+			assert.equal((await page.goto(missing))?.status(), 404, missing);
+		}
+		await page.context().close();
+	});
+});

@@ -32,14 +32,32 @@ export interface PipelineApi {
 	get_customer(id: string, snapshot?: Date): Promise<Customer | undefined>;
 	get_workload(id: string, snapshot?: Date): Promise<Workload | undefined>;
 
-	/** Finds a customer by its label or ID, as used in URLs. */
+	/**
+	 * Finds a customer by its label or ID, as used in URLs. A former label also works, unless
+	 * another customer uses it now.
+	 */
 	find_customer(label_or_id: string): Promise<Customer | undefined>;
 
-	/** Finds a workload of a customer by its label or ID, as used in URLs. */
+	/** The same for a workload of a customer */
 	find_workload(
 		customer_id: string,
 		label_or_id: string,
 	): Promise<Workload | undefined>;
+
+	/** Finds a participant by their label or ID, as used in URLs. */
+	find_participant(label_or_id: string): Promise<Participant | undefined>;
+
+	/** What a participant owns or collaborates on now, in order of name */
+	get_participation(participant_id: string): Promise<Participation>;
+
+	/**
+	 * The events of a customer or workload, starting with the latest valid time. Those of a customer
+	 * don't include the events of its workloads.
+	 */
+	list_events(entity: {
+		type: 'customer' | 'workload';
+		id: string;
+	}): Promise<TimelineEvent[]>;
 
 	/** Undefined if there's no such customer or workload event */
 	get_event(id: string): Promise<SavedEvent | undefined>;
@@ -160,6 +178,15 @@ export interface WorkloadChanges {
 	collaborators?: SetChange;
 }
 
+/** Everything that an event of either type can change */
+export type EventChanges = Omit<
+	CustomerChanges & WorkloadChanges,
+	'name' | 'label'
+> & {
+	name?: string | null;
+	label?: string | null;
+};
+
 /** Members that aren't mentioned stay as they are. */
 export interface SetChange {
 	add?: string[];
@@ -251,6 +278,27 @@ export interface SavedEvent {
 	valid_time: Date;
 	system_time: Date;
 	time_zone: string;
+}
+
+export interface TimelineEvent {
+	id: string;
+	author: Participant;
+	/** Whether the app created this event, rather than a user */
+	is_system: boolean;
+	/** Null for a system event */
+	comment: string | null;
+	valid_time: Date;
+	system_time: Date;
+	time_zone: string;
+	changes: EventChanges;
+}
+
+export type Role = 'owner' | 'collaborator';
+
+/** Someone who is both an owner and a collaborator is listed as an owner. */
+export interface Participation {
+	customers: { customer: CustomerSummary; role: Role }[];
+	workloads: { workload: WorkloadSummary; role: Role }[];
 }
 
 export interface SuggestionQuery {

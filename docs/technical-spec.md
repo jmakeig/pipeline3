@@ -102,6 +102,24 @@ PostgreSQL: PostgreSQL 18 for persistence.
 * Natural keys for reference data, e.g. stage numbers for sales stages
 * Two schemas: `pipeline` for entities, events, and reference data, and `auth` for sessions
 
+## Encoding, collation, and time zone
+
+Every database, including staging and production, uses these settings:
+
+| Setting | Value | Why |
+|---|---|---|
+| `encoding` | `UTF8` | The only encoding |
+| `locale_provider` | `builtin` | The operating system’s collation can change with an upgrade, which breaks indexes on text. PostgreSQL’s own doesn’t. |
+| `builtin_locale` | `PG_UNICODE_FAST` | Handles case correctly for all of Unicode |
+| `lc_collate` | `C` | Not used for sorting, because the locale provider does that |
+| `lc_ctype` | `C.UTF-8` | With `C`, fuzzy search would ignore letters outside of ASCII |
+| `timezone` | `UTC` | |
+
+* All but the time zone can’t change after a database is created. Create databases with `scripts/create_database.ts`, or with the same settings.
+* A schema change sets the time zone, and refuses to run if the encoding, locale provider, or fuzzy search is wrong
+* The default collation sorts by character code, which isn’t for people. Sort anything they see with `collate "unicode"`. The order is the same for every user, whatever their locale.
+* Names are the same if they differ only in case or in how Unicode writes a letter. Compare them with `pipeline.name_key`. The API normalizes text before saving or searching.
+
 ## Events and current values
 
 * Customer events and workload events are separate tables

@@ -4,6 +4,7 @@ import {
 	format_currency,
 	format_date,
 	format_number,
+	format_time_zone,
 	parse_amount,
 } from '../src/lib/format.ts';
 import { get_locale } from '../src/lib/server/locale.ts';
@@ -19,6 +20,19 @@ test('finds the preferred locale', () => {
 		[null, 'en-US'],
 	] as const) {
 		assert.equal(get_locale(header), locale, String(header));
+	}
+});
+
+test('time zones show their offset on a date', () => {
+	const winter = new Date('2026-12-31T12:00Z');
+	const summer = new Date('2026-07-01T12:00Z');
+	for (const [time_zone, date, text] of [
+		['America/New_York', winter, 'America/New York (UTC-05:00)'],
+		['America/New_York', summer, 'America/New York (UTC-04:00)'],
+		['Asia/Kolkata', winter, 'Asia/Kolkata (UTC+05:30)'],
+		['UTC', winter, 'UTC (UTC+00:00)'],
+	] as const) {
+		assert.equal(format_time_zone(time_zone, date), text);
 	}
 });
 

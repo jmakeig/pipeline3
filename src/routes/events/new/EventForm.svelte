@@ -6,8 +6,14 @@
 	import SimilarNames from '#lib/components/SimilarNames.svelte';
 	import SuggestionText from '#lib/components/SuggestionText.svelte';
 	import TextField from '#lib/components/TextField.svelte';
-	import { format_number, get_currency_symbol } from '#lib/format.ts';
-	import { get_new_event_url, get_url_name } from '#lib/suggestions.ts';
+	import {
+		format_date,
+		format_number,
+		format_time_zone,
+		get_currency_symbol,
+		get_day,
+	} from '#lib/format.ts';
+	import { get_new_event_url, get_url_name } from '#lib/urls.ts';
 	import type { PageData, PageProps } from './$types';
 
 	interface Props {
@@ -39,6 +45,36 @@
 	// svelte-ignore state_referenced_locally
 	let time_zone = $state(fields.get('time_zone', data.form_time_zone ?? ''));
 
+	const listed_time_zone = $derived(
+		data.time_zones.find(({ id }) => id === time_zone),
+	);
+	// The browser can know its time zone by another name than the server does.
+	const time_zone_name = $derived(
+		listed_time_zone?.name ??
+			(time_zone ? format_time_zone(time_zone, new Date()) : ''),
+	);
+
+	/** Empty for right now */
+	const get_initial_date = () =>
+		data.before
+			? get_day(data.before.valid_time, time_zone || data.before.time_zone)
+			: '';
+	// svelte-ignore state_referenced_locally
+	let date = $state(fields.get('valid_time', get_initial_date()));
+
+	/** The events that the new one can go before. After all of them is the default. */
+	const events_that_day = $derived(
+		date
+			? data.events.filter(
+					({ valid_time }) =>
+						get_day(
+							valid_time,
+							time_zone || data.before?.time_zone || 'UTC',
+						) === date,
+				)
+			: [],
+	);
+
 	// Whoever creates a customer or workload is its owner, unless they choose someone else.
 	const workload_owners = $derived(workload?.owners ?? [author]);
 	const customer_owners = $derived(customer?.owners ?? [author]);
@@ -51,7 +87,9 @@
 
 	$effect(() => {
 		// The browser knows best, for example while traveling.
-		if (!form) time_zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+		if (form) return;
+		time_zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+		if (data.before) date = get_day(data.before.valid_time, time_zone);
 	});
 
 	$effect(() => {
@@ -62,6 +100,9 @@
 
 	const get_amount = (amount: number | null | undefined) =>
 		typeof amount === 'number' ? format_number(amount, data.locale) : '';
+
+	const shorten = (text: string) =>
+		text.length > 60 ? `${text.slice(0, 60).trimEnd()}…` : text;
 
 	const has_field = (name: string) =>
 		/^(comment|customer|workload|customer_changes|workload_changes|valid_time|time_zone)(\.|$)/.test(
@@ -411,30 +452,75 @@
 		{/if}
 	</details>
 
-	<TextField
-		{fields}
-		name="valid_time"
-		label="When did it happen?"
-		hint="Leave this empty if it was today."
-		type="date"
-		is_new
-	/>
+	{#if data.same_as}
+		<div class="field" id="valid_time">
+			<strong>When did it happen?</strong>
+			<div>
+				At the same time as
+				{data.same_as.comment
+					? `“${data.same_as.comment}”`
+					: 'when it was created'},
+				{format_date(
+					data.same_as.valid_time,
+					data.locale,
+					data.same_as.time_zone,
+				)}. The form shows the values from then.
+			</div>
+			<input type="hidden" name="same_as_event" value={data.same_as.id} />
+			{#if fields.get_issue('valid_time')}
+				<span class="issue">{fields.get_issue('valid_time')}</span>
+			{/if}
+		</div>
+	{:else}
+		<TextField
+			{fields}
+			name="valid_time"
+			label="When did it happen?"
+			hint="Leave this empty if it was today."
+			type="date"
+			current={date}
+			is_new
+			oninput={(event) => (date = event.currentTarget.value)}
+		/>
+		{#if events_that_day.length > 0}
+			<div class="field">
+				<label for="before_event">When on that day?</label>
+				{#if data.before}
+					<small>The form shows the values from just before that event.</small>
+				{/if}
+				<select id="before_event" name="before_event">
+					<option value="">After everything else that day</option>
+					{#each events_that_day as { id, comment } (id)}
+						<option
+							value={id}
+							selected={fields.get('before_event', data.before?.id ?? '') ===
+								id}
+						>
+							Before {comment ? `“${shorten(comment)}”` : 'it was created'}
+						</option>
+					{/each}
+				</select>
+			</div>
+		{/if}
+	{/if}
 	<!-- With JavaScript, this is already filled in and rarely matters. -->
 	<details
 		class="label"
 		open={!data.form_time_zone || fields.has_issue('time_zone')}
 	>
 		<summary>
-			Time zone{time_zone ? `: ${time_zone.replaceAll('_', ' ')}` : ''}
+			Time zone{time_zone ? `: ${time_zone_name}` : ''}
 		</summary>
 		<div class="field">
 			<label for="time_zone">Your time zone</label>
 			<select id="time_zone" name="time_zone" bind:value={time_zone}>
 				{#if !time_zone}<option value="">Choose a time zone</option>{/if}
-				{#if time_zone && !data.time_zones.includes(time_zone)}
-					<option>{time_zone}</option>
+				{#if time_zone && !listed_time_zone}
+					<option value={time_zone}>{time_zone_name}</option>
 				{/if}
-				{#each data.time_zones as name (name)}<option>{name}</option>{/each}
+				{#each data.time_zones as { id, name } (id)}
+					<option value={id}>{name}</option>
+				{/each}
 			</select>
 			{#if fields.get_issue('time_zone')}
 				<span class="issue">{fields.get_issue('time_zone')}</span>

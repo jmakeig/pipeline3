@@ -1,6 +1,12 @@
 import type { PoolClient } from 'pg';
 import { is_id } from '../api/labels.ts';
-import type { SavedEvent, WorkloadSummary } from '../api/pipeline_api.ts';
+import type {
+	CustomerSummary,
+	Participation,
+	Role,
+	SavedEvent,
+	WorkloadSummary,
+} from '../api/pipeline_api.ts';
 
 /** The summaries of these workloads, in the same order as the IDs */
 export async function get_workload_summaries(
@@ -17,7 +23,7 @@ export async function get_workload_summaries(
 				w.stage,
 				array(
 					select p.name from pipeline.participant p
-					where p.participant = any (w.owners) order by lower(p.name)
+					where p.participant = any (w.owners) order by p.name collate "unicode"
 				) as owners,
 				(
 					select min(e.valid_time) from pipeline.workload_event e where e.workload = w.workload
@@ -87,4 +93,40 @@ export async function get_event(
 		? await get_workload_summaries(client, [event.workload])
 		: [];
 	return { ...event, workload: workload ?? null };
+}
+
+export async function get_participation(
+	client: PoolClient,
+	participant_id: string,
+): Promise<Participation> {
+	if (!is_id(participant_id)) return { customers: [], workloads: [] };
+	const role = `case when $1 = any (owners) then 'owner' else 'collaborator' end as role`;
+	const is_participating = '($1 = any (owners) or $1 = any (collaborators))';
+	const { rows: customers } = await client.query<{
+		customer: CustomerSummary;
+		role: Role;
+	}>(
+		`select json_build_object('id', customer, 'name', name, 'label', label) as customer, ${role}
+			from pipeline.customer_current where ${is_participating} order by name collate "unicode"`,
+		[participant_id],
+	);
+	const { rows } = await client.query<{ id: string; role: Role }>(
+		`select w.workload as id, ${role}
+			from pipeline.workload_current w
+			join pipeline.customer c using (customer)
+			where ${is_participating}
+			order by c.name collate "unicode", w.name collate "unicode" nulls last, w.workload`,
+		[participant_id],
+	);
+	const workloads = await get_workload_summaries(
+		client,
+		rows.map(({ id }) => id),
+	);
+	return {
+		customers,
+		workloads: workloads.map((workload, index) => ({
+			workload,
+			role: rows[index]!.role,
+		})),
+	};
 }

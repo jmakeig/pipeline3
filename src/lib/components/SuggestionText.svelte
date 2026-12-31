@@ -10,9 +10,11 @@
 		suggestion: Suggestion;
 		/** Whether to leave out the customer, because it's already clear */
 		hide_customer?: boolean;
+		/** Anything else worth knowing, e.g. the stage */
+		details?: string[];
 	}
 
-	let { suggestion, hide_customer = false }: Props = $props();
+	let { suggestion, hide_customer = false, details = [] }: Props = $props();
 
 	/** Everything that helps to recognize a workload, above all one without a name */
 	function describe(workload: WorkloadSummary): string {
@@ -22,6 +24,7 @@
 				? ''
 				: `started ${format_date(workload.started_at, page.data.locale, page.data.time_zone)}`,
 			workload.owners.join(', '),
+			...details,
 		]
 			.filter(Boolean)
 			.join(' · ');

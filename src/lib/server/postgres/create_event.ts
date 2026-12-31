@@ -2,6 +2,7 @@ import type { Pool, PoolClient } from 'pg';
 import { is_id, to_label } from '../api/labels.ts';
 import type {
 	CreatedEvent,
+	EventChanges,
 	CustomerChanges,
 	NewCustomer,
 	NewEvent,
@@ -10,90 +11,11 @@ import type {
 	WorkloadChanges,
 } from '../api/pipeline_api.ts';
 import type { Issue, Result } from '../api/result.ts';
+import { clean_text } from '../api/text.ts';
 import { validate_new_event } from '../api/validation.ts';
+import { attributes, type Entity } from './attributes.ts';
 import { in_transaction } from './database.ts';
 import { future_issue, resolve_valid_time } from './valid_time.ts';
-
-type Entity = 'customer' | 'workload';
-type Changes = Omit<CustomerChanges & WorkloadChanges, 'name' | 'label'> & {
-	name?: string | null;
-	label?: string | null;
-};
-
-interface Attributes {
-	/** Stored in a column of the event */
-	single: (keyof Changes)[];
-	/** Stored in a separate table for each set, named after the event and the item */
-	sets: { attribute: keyof Changes; table: string; column: string }[];
-	/** Values that must be in a reference data table, which has the same name as its key */
-	reference: Partial<Record<keyof Changes, string>>;
-}
-
-const attributes: Record<Entity, Attributes> = {
-	customer: {
-		single: [
-			'name',
-			'label',
-			'segment',
-			'region',
-			'industry',
-			'lifetime_value',
-		],
-		sets: [
-			{
-				attribute: 'cohorts',
-				table: 'customer_event_cohort',
-				column: 'cohort',
-			},
-			{
-				attribute: 'owners',
-				table: 'customer_event_owner',
-				column: 'participant',
-			},
-			{
-				attribute: 'collaborators',
-				table: 'customer_event_collaborator',
-				column: 'participant',
-			},
-		],
-		reference: {
-			segment: 'segment',
-			region: 'region',
-			industry: 'industry',
-			cohorts: 'cohort',
-		},
-	},
-	workload: {
-		single: ['name', 'label', 'stage', 'size', 'close_date'],
-		sets: [
-			{
-				attribute: 'competitors',
-				table: 'workload_event_competitor',
-				column: 'competitor',
-			},
-			{
-				attribute: 'source_environments',
-				table: 'workload_event_source_environment',
-				column: 'source_environment',
-			},
-			{
-				attribute: 'owners',
-				table: 'workload_event_owner',
-				column: 'participant',
-			},
-			{
-				attribute: 'collaborators',
-				table: 'workload_event_collaborator',
-				column: 'participant',
-			},
-		],
-		reference: {
-			stage: 'stage',
-			competitors: 'competitor',
-			source_environments: 'source_environment',
-		},
-	},
-};
 
 /** What every event created by the same action has in common */
 interface EventDetails {
@@ -206,7 +128,7 @@ export async function create_event(
 			if (!workload || has_changes(customer_changes)) {
 				customer_event_id = await insert_event(client, 'customer', details, {
 					customer_id,
-					comment: input.comment.trim(),
+					comment: clean_text(input.comment),
 					changes: customer_changes,
 				});
 				await update_stored_name(
@@ -220,7 +142,7 @@ export async function create_event(
 				workload_event_id = await insert_event(client, 'workload', details, {
 					customer_id,
 					workload_id,
-					comment: input.comment.trim(),
+					comment: clean_text(input.comment),
 					changes: workload_changes,
 				});
 				await update_stored_name(
@@ -235,7 +157,7 @@ export async function create_event(
 				ok: true,
 				value: {
 					...input,
-					comment: input.comment.trim(),
+					comment: clean_text(input.comment),
 					customer_id,
 					workload_id,
 					customer_event_id,
@@ -334,11 +256,11 @@ async function check_choices(
 
 	await check('author', 'participant', [input.author]);
 	for (const entity of ['customer', 'workload'] as const) {
-		const changes: Changes = input[`${entity}_changes`] ?? {};
+		const changes: EventChanges = input[`${entity}_changes`] ?? {};
 		for (const [attribute, value] of Object.entries(changes)) {
 			const field = `${entity}_changes.${attribute}`;
 			const table =
-				attributes[entity].reference[attribute as keyof Changes] ??
+				attributes[entity].reference[attribute as keyof EventChanges] ??
 				(['owners', 'collaborators'].includes(attribute)
 					? 'participant'
 					: undefined);
@@ -365,7 +287,10 @@ async function create_entity(
 	{ name, label }: NewCustomer | NewWorkload,
 	customer_id?: string,
 ): Promise<string> {
-	const named = name && { name: name.trim(), label: label ?? to_label(name) };
+	const named = name && {
+		name: clean_text(name),
+		label: label ?? to_label(name),
+	};
 	const { rows } = await client.query<{ id: string }>(
 		entity === 'customer'
 			? `insert into pipeline.customer (name, label, created_at) values ($1, $2, $3)
@@ -389,7 +314,7 @@ async function create_entity(
 	return id;
 }
 
-function has_changes(changes: Changes): boolean {
+function has_changes(changes: EventChanges): boolean {
 	return Object.values(changes).some((value) =>
 		value !== null && typeof value === 'object'
 			? (value.add?.length ?? 0) + (value.remove?.length ?? 0) > 0
@@ -406,7 +331,7 @@ async function insert_event(
 		customer_id: string;
 		workload_id?: string;
 		comment: string | null;
-		changes: Changes;
+		changes: EventChanges;
 	},
 ): Promise<string> {
 	const { changes } = event;
@@ -424,7 +349,7 @@ async function insert_event(
 	};
 	for (const attribute of set_attributes) {
 		const value = changes[attribute];
-		values[attribute] = typeof value === 'string' ? value.trim() : value;
+		values[attribute] = typeof value === 'string' ? clean_text(value) : value;
 	}
 
 	// The names of tables and columns all come from this file, never from the input.
@@ -458,7 +383,7 @@ async function insert_event(
 async function complete_label(
 	client: PoolClient,
 	workload_id: string,
-	changes: Changes,
+	changes: EventChanges,
 ): Promise<Issue[]> {
 	if (changes.name === null) {
 		changes.label = null;
@@ -490,7 +415,7 @@ async function update_stored_name(
 	client: PoolClient,
 	entity: Entity,
 	id: string,
-	changes: Changes,
+	changes: EventChanges,
 ): Promise<void> {
 	if (changes.name === undefined && changes.label === undefined) return;
 	await client.query(

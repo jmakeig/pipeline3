@@ -1,27 +1,4 @@
-import type {
-	Customer,
-	CustomerSummary,
-	Suggestion,
-	Workload,
-	WorkloadSummary,
-} from '#lib/server/api/pipeline_api.ts';
-
-/** What identifies a customer or workload in a URL */
-export function get_url_name(
-	entity: CustomerSummary | WorkloadSummary | Customer | Workload,
-): string {
-	return entity.label ?? entity.id;
-}
-
-export function get_new_event_url(params: {
-	customer?: string;
-	workload?: string;
-	new_customer?: string;
-	new_workload?: string;
-	about?: 'customer';
-}): string {
-	return `/events/new?${new URLSearchParams(params)}`;
-}
+import type { Suggestion } from '#lib/server/api/pipeline_api.ts';
 
 interface SuggestionRequest {
 	text: string;

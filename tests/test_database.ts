@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
+import { create_database } from '../scripts/create_database.ts';
 
 export interface TestDatabase {
 	pool: pg.Pool;
@@ -18,7 +19,7 @@ export async function create_test_database(): Promise<TestDatabase> {
 
 	const admin = new pg.Client({ connectionString: admin_url.href });
 	await admin.connect();
-	await admin.query(`create database ${name}`);
+	await create_database(admin, name);
 	const pool = new pg.Pool({ connectionString: test_url.href });
 	return {
 		pool,

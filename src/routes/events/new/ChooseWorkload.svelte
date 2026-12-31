@@ -4,7 +4,7 @@
 		Customer,
 		WorkloadSummary,
 	} from '#lib/server/api/pipeline_api.ts';
-	import { get_new_event_url, get_url_name } from '#lib/suggestions.ts';
+	import { get_new_event_url, get_url_name } from '#lib/urls.ts';
 
 	interface Props {
 		customer: Customer;

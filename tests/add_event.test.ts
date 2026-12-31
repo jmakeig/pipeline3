@@ -1,33 +1,25 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
-import { chromium, webkit, type Browser, type Page } from 'playwright';
-import { create_test_api, type TestApi } from './test_api.ts';
-import { start_test_server, type TestServer } from './test_server.ts';
+import type { Page } from 'playwright';
+import type { TestApi } from './test_api.ts';
+import {
+	check_fits,
+	start_test_app,
+	type Setting,
+	type TestApp,
+} from './test_app.ts';
 
+let app: TestApp;
 let t: TestApi;
-let server: TestServer;
-let browsers: Record<'phone' | 'desktop', Browser>;
-
 before(async () => {
-	t = await create_test_api({ sample_data: true });
-	const [started, phone, desktop] = await Promise.all([
-		start_test_server('add_event', t.database.url),
-		webkit.launch(),
-		chromium.launch(),
-	]);
-	server = started;
-	browsers = { phone, desktop };
+	app = await start_test_app('add_event');
+	t = app.t;
 });
-after(async () => {
-	await Promise.all([browsers?.phone.close(), browsers?.desktop.close()]);
-	await server?.stop();
-	await t.database.drop();
-});
+after(() => app.stop());
 
-interface Setting {
-	device: 'phone' | 'desktop';
-	has_javascript: boolean;
-}
+const open = (setting: Setting, path = '/events/new', locale?: string) =>
+	app.open(setting, path, locale);
+const save = (page: Page, setting: Setting) => app.save(page, setting);
 
 /** An existing workload that no other test changes, and how to look for it, with a typo */
 interface Existing {
@@ -56,34 +48,6 @@ const settings: (Setting & Existing)[] = [
 	},
 ];
 
-/** Opens the page for adding an event, signed in as Casey */
-async function open(
-	{ device, has_javascript }: Setting,
-	path = '/events/new',
-	locale = 'en-US',
-): Promise<Page> {
-	const context = await browsers[device].newContext({
-		baseURL: server.origin,
-		javaScriptEnabled: has_javascript,
-		locale,
-		timezoneId: 'America/New_York',
-		viewport:
-			device === 'phone'
-				? { width: 402, height: 874 }
-				: { width: 1280, height: 800 },
-		isMobile: device === 'phone',
-		hasTouch: device === 'phone',
-	});
-	const page = await context.newPage();
-	page.setDefaultTimeout(15_000);
-	await page.goto(`/sign-in?${new URLSearchParams({ return_to: path })}`);
-	if (has_javascript) await page.waitForLoadState('networkidle');
-	await page.getByRole('button', { name: 'Casey' }).click();
-	await page.getByRole('heading', { name: /^Add event/ }).waitFor();
-	if (has_javascript) await page.waitForLoadState('networkidle');
-	return page;
-}
-
 /** Searches, and chooses a result from the type-ahead or, without JavaScript, the next page */
 async function find(
 	page: Page,
@@ -98,30 +62,6 @@ async function find(
 		await page.getByRole('button', { name: 'Search' }).click();
 		await page.getByRole('link', { name: result }).first().click();
 	}
-}
-
-/** Saves the event and returns it */
-async function save(page: Page, { has_javascript }: Setting) {
-	if (!has_javascript) {
-		// The server can't know it without JavaScript, so the form asks once.
-		await page.getByLabel('Your time zone').selectOption('America/New_York');
-	}
-	await page.getByRole('button', { name: 'Save event' }).click();
-	await page.waitForURL(/\/events\/[0-9a-f-]{36}/);
-	await page.getByText('Event added.').waitFor();
-	const event = await t.api.get_event(new URL(page.url()).pathname.slice(8));
-	assert.ok(event);
-	return event;
-}
-
-async function check_fits(page: Page): Promise<void> {
-	assert.equal(
-		await page.evaluate(
-			() => document.documentElement.scrollWidth > window.innerWidth,
-		),
-		false,
-		'The page scrolls sideways',
-	);
 }
 
 // Each test has its own browser window and changes different data, so several can run at once.
@@ -352,7 +292,7 @@ describe('adding an event', { concurrency: 4 }, () => {
 			await page.getByLabel('What happened?').fill('Größer');
 			await page.getByLabel('When did it happen?').fill('2026-03-05');
 			await save(page, setting);
-			await page.getByText('05.03.2026').waitFor();
+			await page.getByText('05.03.2026').first().waitFor();
 			assert.equal((await t.get_workload(workload)).size, size);
 			await page.context().close();
 		}
