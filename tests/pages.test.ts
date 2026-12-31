@@ -71,6 +71,24 @@ describe('pages', { concurrency: 4 }, () => {
 			await page.context().close();
 		});
 
+		test(`the home page lists what to work on next (${name})`, async () => {
+			const page = await app.open(setting, '/');
+			await check_fits(page);
+			const item = page.locator('main ol > li', { hasText: 'Customer 360' });
+			assert.match(await item.innerText(), /Closes in \d days/);
+			assert.equal(await page.getByText('Reporting Refresh').count(), 0);
+			await page.getByRole('link', { name: 'Show inactive and live' }).click();
+			const live = page.locator('main ol > li', {
+				hasText: 'Reporting Refresh',
+			});
+			assert.equal(await live.locator('.reason').innerText(), 'Go live');
+			await page.getByRole('link', { name: 'Hide inactive and live' }).click();
+			await page.getByText('Reporting Refresh').waitFor({ state: 'detached' });
+			await item.getByRole('link', { name: 'Globex' }).click();
+			await page.getByRole('heading', { name: 'Globex', level: 1 }).waitFor();
+			await page.context().close();
+		});
+
 		test(`placing an event before another on the same day (${name})`, async () => {
 			const { customer, workload, change } = await t.start_workload(
 				`Ordering ${name.replace(/\W+/g, ' ')}`,

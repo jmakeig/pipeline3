@@ -261,7 +261,7 @@ describe('adding an event', { concurrency: 4 }, () => {
 			page.getByRole('link', { name: 'Sign in in a new tab' }).click(),
 		]);
 		await tab.getByRole('button', { name: 'Casey' }).click();
-		await tab.getByRole('heading', { name: 'Hello, Casey' }).waitFor();
+		await tab.getByRole('heading', { name: 'What to work on next' }).waitFor();
 		const event = await save(page, setting);
 		assert.equal(event.comment, 'Typed for a long time');
 		await page.context().close();

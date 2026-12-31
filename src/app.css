@@ -325,6 +325,14 @@ a.button {
 	text-decoration: none;
 }
 
+/* Something to look at and act on, with its own links */
+.card {
+	padding: var(--space_m);
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	background: var(--surface);
+}
+
 .visually_hidden {
 	position: absolute;
 	width: 1px;

@@ -11,12 +11,12 @@ Sources: [user-spec.md](user-spec.md) and [technical-spec.md](technical-spec.md)
 | 1. User spec Q&A | **Done** (2026-12-31) |
 | 2. Technical spec Q&A | **Spec updated** (2026-12-31): awaiting Justin's review |
 | 3. Implementation plan | **Drafted** (2026-12-31): awaiting Justin's review |
-| 4. Build | **Milestones 1 to 5 built** (2026-12-31): awaiting Justin's review of milestone 5 |
+| 4. Build | **Milestones 1 to 6 built** (2026-12-31): awaiting Justin's review of milestone 6 |
 
 **Next steps:**
 
-1. Justin reviews milestone 5: the customer, workload and participant pages.
-2. Start milestone 6.
+1. Justin reviews milestone 6: the prioritized list on the landing page.
+2. Start milestone 7.
 
 ## Implementation plan
 
@@ -122,10 +122,13 @@ After these: Google sign-in, then staging, then production.
 | D74 | 2026-12-31 | **An event's place in the timeline is chosen when adding it**, because saved events can't change (D26). It can go before another event of the same day, or have the same valid time as one, to change what was true then. In both cases the form starts with the values from that time. _Assumed unless Justin objects._ |
 | D75 | 2026-12-31 | A customer's history shows only the events about the customer as a whole. Each workload has its own. _Assumed unless Justin objects._ |
 | D76 | 2026-12-31 | **Databases use UTF-8, UTC, and PostgreSQL's own collation**, and names shown to people are sorted with `collate "unicode"`. Names are duplicates if they differ only in case or Unicode form. Sorting doesn't depend on the user's language, and search doesn't fully ignore accents. |
+| D77 | 2026-12-31 | **How the first ranking scores each measure**, from 0 to 1 point: a close date from 90 days away (0) to overdue (1); a stage up to 90 days (1); size by its position among the listed workloads; 1 for being an owner or collaborator. That last one is never shown as the reason. All of it is in `src/lib/server/api/prioritize.ts`. _Assumed unless Justin objects._ |
+| D78 | 2026-12-31 | **Live workloads are hidden from the landing page along with inactive ones**, because there's nothing left to work on. One link shows both. A close date stops counting from Implement on, because the deal is signed by then. _Assumed unless Justin objects._ |
 
 ## To-do
 
 - [ ] **Smarter prioritization (D24).** Work out what makes a workload the best one to engage next, and compare approaches: tuned scoring, comparison with how past deals progressed, qualitative signals from comments, AI-generated suggestions. Decide how to tell whether the ranking improves velocity.
+- [ ] **Speed of the landing page.** It works out the values of every workload each time, which takes about half a second for 1,000 workloads. If the list gets longer than that, load fewer at a time or store the current values.
 - [ ] **Merging workloads (D3).** Common, because users often work separately on the same workload. Work out what prompts users to clean up, what can be automated (e.g. spotting likely duplicates), and what happens to the duplicate's events, history and links.
 - [ ] **Reparenting events (D30).** Let a user move an event to another workload. Closely related to merging, so design them together.
 - [ ] **Fine-grained entitlements (D20).** Replace "any signed-in user can log events on anything". Includes:

@@ -69,6 +69,10 @@ Addresses follow the pattern `entity/label`, falling back to `entity/id` if ther
 * Events are created only through the API described below
 * The author of an event comes from the session, never from submitted form data
 
+## Prioritization
+
+The order of the landing page is decided in one place, `prioritize.ts`, which is plain TypeScript without any SQL. It takes the candidates and returns them in order, each with a reason. Replacing the approach means replacing that file. It returns reasons as data, and the page turns them into text.
+
 ## Layers
 
 The middle tier has three layers, each of which only knows about the one below it:

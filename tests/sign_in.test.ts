@@ -59,7 +59,7 @@ test('signs in, shows who you are, and signs out', async () => {
 
 	const home = await get('/', cookie);
 	assert.equal(home.status, 200);
-	assert.match(await home.text(), /Hello, Casey/);
+	assert.match(await home.text(), /What to work on next/);
 
 	const signed_out = await post('/sign-out', {}, cookie);
 	assert.equal(signed_out.headers.get('location'), '/sign-in');

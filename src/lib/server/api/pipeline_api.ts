@@ -65,6 +65,9 @@ export interface PipelineApi {
 	/** The workloads of a customer, starting with the one that has the most recent event */
 	list_workloads(customer_id: string): Promise<WorkloadSummary[]>;
 
+	/** Everyone's workloads, starting with the one to work on next */
+	list_priorities(query: PriorityQuery): Promise<PrioritizedWorkload[]>;
+
 	/** Customers and workloads that match what someone is typing, starting with the best match */
 	suggest(query: SuggestionQuery): Promise<Suggestion[]>;
 
@@ -300,6 +303,36 @@ export interface Participation {
 	customers: { customer: CustomerSummary; role: Role }[];
 	workloads: { workload: WorkloadSummary; role: Role }[];
 }
+
+export interface PriorityQuery {
+	/** The ID of the participant to put their own workloads higher for. This doesn't leave any out. */
+	participant: string;
+	/** Decides which day it is */
+	time_zone: string;
+	/** Whether to include workloads that are inactive or live. They come last. */
+	include_finished?: boolean;
+}
+
+export interface PrioritizedWorkload {
+	workload: WorkloadSummary;
+	stage_since: Date | null;
+	size: number | null;
+	close_date: string | null;
+	/** That of the participant the list is for */
+	role: Role | null;
+	/** Whether it's inactive or live, so there's nothing left to do */
+	is_finished: boolean;
+	/** Only for comparing workloads in the same list */
+	score: number;
+	/** What contributes the most to its position. Null if nothing is known about it yet. */
+	reason: PriorityReason | null;
+}
+
+export type PriorityReason =
+	/** Days until it closes, which are negative if it's overdue */
+	| { type: 'close_date'; days: number }
+	| { type: 'stage_duration'; days: number; stage: number }
+	| { type: 'size'; amount: number };
 
 export interface SuggestionQuery {
 	text: string;

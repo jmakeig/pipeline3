@@ -17,6 +17,7 @@ import { clean_text } from '../api/text.ts';
 import { validate_new_participant } from '../api/validation.ts';
 import { create_event } from './create_event.ts';
 import { in_transaction, with_client } from './database.ts';
+import { list_priorities } from './priorities.ts';
 import { get_event, get_participation, list_workloads } from './summaries.ts';
 import { suggest } from './suggest.ts';
 import { list_events } from './timeline.ts';
@@ -164,6 +165,9 @@ export function create_postgres_api(pool: Pool): PipelineApi {
 
 		list_workloads: (customer_id) =>
 			with_client(pool, (client) => list_workloads(client, customer_id)),
+
+		list_priorities: (priority_query) =>
+			with_client(pool, (client) => list_priorities(client, priority_query)),
 
 		suggest: (suggestion_query) =>
 			with_client(pool, (client) => suggest(client, suggestion_query)),

@@ -185,7 +185,7 @@ The list is ordered by a score that combines:
 
 The measures start out with equal weight, and a missing value adds nothing to the score. Each workload should show the main reason for its position, e.g. “Closes in 7 days”.
 
-The list includes everyone’s workloads. The current user affects the order, but doesn’t filter the list. Inactive workloads are hidden by default. Workloads that don’t have a stage yet are included.
+The list includes everyone’s workloads. The current user affects the order, but doesn’t filter the list. Inactive workloads are hidden by default, and so are those that are live, because there’s nothing left to work on. A close date counts only until the deal is signed, i.e. before the Implement stage. Workloads that don’t have a stage yet are included.
 
 This is a starting point. The approach to prioritization will change, for example to consider qualitative aspects, like “blocked” or “escalate” in event comments, so it should be easy to replace.
 
