@@ -1,9 +1,19 @@
 <script lang="ts">
 	import '../app.css';
 	import favicon from '#lib/assets/favicon.svg';
+	import {
+		time_zone_cookie,
+		time_zone_cookie_max_age,
+	} from '#lib/time_zone.ts';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
+
+	$effect(() => {
+		// The server can't know the time zone otherwise. It's used from the next page on.
+		const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+		document.cookie = `${time_zone_cookie}=${encodeURIComponent(timeZone)}; path=/; max-age=${time_zone_cookie_max_age}; samesite=lax`;
+	});
 </script>
 
 <svelte:head>
@@ -15,6 +25,7 @@
 <header>
 	<a class="home" href="/">Pipeline</a>
 	{#if data.participant}
+		<a class="add" href="/events/new">Add event</a>
 		<form method="post" action="/sign-out">
 			<span class="participant">{data.participant.name}</span>
 			<button class="quiet">Sign out</button>
@@ -39,6 +50,11 @@
 		font-size: var(--text_l);
 		font-weight: 700;
 		text-decoration: none;
+	}
+
+	.add {
+		margin-inline-end: auto;
+		white-space: nowrap;
 	}
 
 	.participant {

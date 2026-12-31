@@ -32,6 +32,27 @@ export interface PipelineApi {
 	get_customer(id: string, snapshot?: Date): Promise<Customer | undefined>;
 	get_workload(id: string, snapshot?: Date): Promise<Workload | undefined>;
 
+	/** Finds a customer by its label or ID, as used in URLs. */
+	find_customer(label_or_id: string): Promise<Customer | undefined>;
+
+	/** Finds a workload of a customer by its label or ID, as used in URLs. */
+	find_workload(
+		customer_id: string,
+		label_or_id: string,
+	): Promise<Workload | undefined>;
+
+	/** Undefined if there's no such customer or workload event */
+	get_event(id: string): Promise<SavedEvent | undefined>;
+
+	/** The workloads of a customer, starting with the one that has the most recent event */
+	list_workloads(customer_id: string): Promise<WorkloadSummary[]>;
+
+	/** Customers and workloads that match what someone is typing, starting with the best match */
+	suggest(query: SuggestionQuery): Promise<Suggestion[]>;
+
+	/** Everything that can be chosen from a list, including retired values */
+	list_choices(): Promise<Choices>;
+
 	/** The stages a workload has been through, in the order in which they happened */
 	get_stage_history(
 		workload_id: string,
@@ -197,4 +218,78 @@ export interface StageDuration {
 	to_stage: number;
 	milliseconds: number;
 	completed_at: Date;
+}
+
+export interface CustomerSummary {
+	id: string;
+	name: string;
+	label: string;
+}
+
+/** Enough to recognize a workload, even if it doesn't have a name */
+export interface WorkloadSummary {
+	id: string;
+	customer: CustomerSummary;
+	name: string | null;
+	label: string | null;
+	stage: number | null;
+	/** The names of its owners */
+	owners: string[];
+	/** The valid time of its first event */
+	started_at: Date;
+	latest_comment: string | null;
+}
+
+export interface SavedEvent {
+	id: string;
+	customer: CustomerSummary;
+	/** Null if the event is only about the customer */
+	workload: WorkloadSummary | null;
+	author: Participant;
+	/** Null for a system event */
+	comment: string | null;
+	valid_time: Date;
+	system_time: Date;
+	time_zone: string;
+}
+
+export interface SuggestionQuery {
+	text: string;
+	/** Which to include. The first one ranks higher when both match equally well. */
+	types: Suggestion['type'][];
+	/**
+	 * Finds only names that could be mistaken for the text, to avoid creating a duplicate. For
+	 * workloads, this looks only at those of the given customer.
+	 */
+	similar_names?: { customer_id: string | null };
+}
+
+export type Suggestion = {
+	/** The comment that matched, or null if a name or label did */
+	matched_comment: string | null;
+} & (
+	| { type: 'customer'; customer: CustomerSummary }
+	| { type: 'workload'; workload: WorkloadSummary }
+);
+
+export interface Choice {
+	id: string;
+	name: string;
+	/** Retired values can't be newly chosen. */
+	is_retired: boolean;
+}
+
+export interface StageChoice extends Omit<Choice, 'id'> {
+	id: number;
+	is_active: boolean;
+}
+
+export interface Choices {
+	stages: StageChoice[];
+	segments: Choice[];
+	regions: Choice[];
+	industries: Choice[];
+	cohorts: Choice[];
+	competitors: Choice[];
+	source_environments: Choice[];
 }

@@ -1,41 +1,21 @@
 import assert from 'node:assert/strict';
-import { spawn, type ChildProcess } from 'node:child_process';
-import { once } from 'node:events';
-import { join } from 'node:path';
-import { createInterface } from 'node:readline';
 import { after, before, test } from 'node:test';
 import { create_test_api, type TestApi } from './test_api.ts';
+import { start_test_server, type TestServer } from './test_server.ts';
 
 // These send the same requests as a browser with JavaScript turned off.
 
 let t: TestApi;
-let server: ChildProcess;
+let server: TestServer;
 let origin: string;
 
 before(async () => {
 	t = await create_test_api();
-	// This runs on its own, so that stopping it also closes the app's database connections.
-	server = spawn(
-		process.execPath,
-		['node_modules/vite/bin/vite.js', 'dev', '--host=127.0.0.1', '--port=0'],
-		{
-			cwd: join(import.meta.dirname, '..'),
-			env: { ...process.env, DATABASE_URL: t.database.url, NO_COLOR: '1' },
-			stdio: ['ignore', 'pipe', 'inherit'],
-		},
-	);
-	for await (const line of createInterface({ input: server.stdout! })) {
-		const match = /http:\/\/127\.0\.0\.1:\d+/.exec(line);
-		if (match) {
-			origin = match[0];
-			break;
-		}
-	}
-	assert.ok(origin, 'The development server did not start');
+	server = await start_test_server('sign_in', t.database.url);
+	origin = server.origin;
 });
 after(async () => {
-	server.kill();
-	await once(server, 'exit');
+	await server?.stop();
 	await t.database.drop();
 });
 

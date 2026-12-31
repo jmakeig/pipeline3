@@ -11,12 +11,12 @@ Sources: [user-spec.md](user-spec.md) and [technical-spec.md](technical-spec.md)
 | 1. User spec Q&A | **Done** (2026-12-31) |
 | 2. Technical spec Q&A | **Spec updated** (2026-12-31): awaiting Justin's review |
 | 3. Implementation plan | **Drafted** (2026-12-31): awaiting Justin's review |
-| 4. Build | **Milestones 1 to 3 built** (2026-12-31): awaiting Justin's review of milestone 3 |
+| 4. Build | **Milestones 1 to 4 built** (2026-12-31): awaiting Justin's review of milestone 4 |
 
 **Next steps:**
 
-1. Justin reviews milestone 3: the sign-in page and layout, on a phone and in a wide window.
-2. Start milestone 4.
+1. Justin reviews milestone 4: adding an event, on a phone and in a wide window.
+2. Start milestone 5. Besides the pages, it adds moving an event earlier within its day, which needs the timeline.
 
 ## Implementation plan
 
@@ -118,6 +118,7 @@ After these: Google sign-in, then staging, then production.
 | D70 | 2026-12-31 | **Validation problems are returned, not thrown**, in a `Result` with all of the issues and the original input. Only exceptional problems are thrown. |
 | D71 | 2026-12-31 | **`null` means something exists but has no value; `undefined` means it isn't there.** In an event's changes, `null` clears an attribute and leaving it out means it wasn't mentioned. |
 | D72 | 2026-12-31 | `playwright` is approved, with Chromium and WebKit, to check pages in a real browser. |
+| D73 | 2026-12-31 | **Dates, numbers, and currency follow the user's locale**, which comes from the browser's `Accept-Language` header, so it needs no cookie or JavaScript. Amounts are always US dollars, and are also read in that locale. Text stays in English. |
 
 ## To-do
 

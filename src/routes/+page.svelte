@@ -10,3 +10,4 @@
 
 <h1>Hello, {data.participant?.name}</h1>
 <p>The workloads to work on next will be listed here.</p>
+<p><a href="/events/new">Add an event</a></p>

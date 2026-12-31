@@ -9,7 +9,7 @@ import type { Issue } from './result.ts';
 
 // The rules that don't need a database, for any implementation to use
 
-const max_amount = 999_999_999_999;
+const amount_limit = 1_000_000_000_000;
 
 function is_blank(value: string | null | undefined): boolean {
 	return !value?.trim();
@@ -70,9 +70,9 @@ function check_amount(
 ): void {
 	if (typeof amount !== 'number') return;
 	check(
-		amount >= 0 && amount <= max_amount,
+		amount >= 0 && amount < amount_limit,
 		field,
-		`Enter an amount from 0 to ${max_amount.toLocaleString('en-US')}`,
+		'Enter an amount of at least 0 and less than 1 trillion',
 	);
 }
 

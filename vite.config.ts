@@ -3,6 +3,9 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
+	// Each server that runs at the same time needs its own, so the tests set this. The default is
+	// node_modules/.vite.
+	cacheDir: process.env.VITE_CACHE_DIR,
 	plugins: [
 		sveltekit({
 			compilerOptions: {

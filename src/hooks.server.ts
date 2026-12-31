@@ -2,12 +2,17 @@ import { redirect } from '@sveltejs/kit';
 import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
 import { UnavailableError } from '#lib/server/api/errors.ts';
 import { sessions } from '#lib/server/index.ts';
+import { get_locale } from '#lib/server/locale.ts';
 import { get_session_token } from '#lib/server/session_cookie.ts';
 
 const public_routes = ['/sign-in', '/sign-out'];
 
 /** The rest of the app only knows who is signed in, not how they did it. */
 export const handle: Handle = async ({ event, resolve }) => {
+	event.locals.locale = get_locale(
+		event.request.headers.get('accept-language'),
+	);
+
 	const token = get_session_token(event.cookies);
 	if (token) {
 		event.locals.participant = await sessions.get_session_participant(token);

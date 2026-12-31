@@ -31,6 +31,17 @@ The application should be a web app using modern HTML and CSS for rendering.
     * Without JavaScript, picking from a type-ahead becomes a search that loads a page of results to choose from
 * No CSS framework (such as Tailwind). Default to global styles for fonts, colors, and default layout (e.g. `label` and `input` or `header` and `nav`)
 
+## Localization
+
+Dates, numbers, and currency always follow the user’s locale. Text is in English for now.
+
+* The locale comes from the `Accept-Language` header, which browsers send with every request. A server hook reads it, so it works without JavaScript or a cookie. If there’s no supported locale, it’s `en-US`.
+* Format only with the shared functions, which use the built-in `Intl`. Always pass them the locale and, for dates, the time zone. Never rely on the defaults, because the server’s differ from the browser’s.
+* The locale changes only how an amount is written. All amounts are in US dollars, and are never converted.
+* Read what users type in the same locale it’s shown in: `250.000` is 250,000 in German. If an amount looks like it was written for another locale, show an error instead of guessing.
+* Use the browser’s own date fields, which already follow its locale and always submit `YYYY-MM-DD`
+* The API and database never use the locale. They take and return numbers and dates, not formatted text, and their messages don’t include formatted values.
+
 ## URLs
 
 Addresses follow the pattern `entity/label`, falling back to `entity/id` if there is no label.

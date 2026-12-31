@@ -1,11 +1,13 @@
 import type { Pool } from 'pg';
 import { is_id, to_label } from '../api/labels.ts';
 import type {
+	Choice,
 	Customer,
 	NewEvent,
 	NewParticipant,
 	Participant,
 	PipelineApi,
+	StageChoice,
 	StageDuration,
 	StageOccurrence,
 	Status,
@@ -14,6 +16,8 @@ import type {
 import { validate_new_participant } from '../api/validation.ts';
 import { create_event } from './create_event.ts';
 import { in_transaction, with_client } from './database.ts';
+import { get_event, list_workloads } from './summaries.ts';
+import { suggest } from './suggest.ts';
 
 export function create_postgres_api(pool: Pool): PipelineApi {
 	async function query<Row extends object>(
@@ -102,6 +106,70 @@ export function create_postgres_api(pool: Pool): PipelineApi {
 		get_customer,
 
 		get_workload,
+
+		async find_customer(label_or_id) {
+			if (is_id(label_or_id)) return get_customer(label_or_id);
+			const [row] = await query<{ id: string }>(
+				'select customer as id from pipeline.customer where label = $1',
+				[label_or_id],
+			);
+			return row && get_customer(row.id);
+		},
+
+		async find_workload(customer_id, label_or_id) {
+			if (is_id(label_or_id)) {
+				const workload = await get_workload(label_or_id);
+				return workload?.customer_id === customer_id ? workload : undefined;
+			}
+			const [row] = await query<{ id: string }>(
+				'select workload as id from pipeline.workload where customer = $1 and label = $2',
+				[customer_id, label_or_id],
+			);
+			return row && get_workload(row.id);
+		},
+
+		get_event: (id) => with_client(pool, (client) => get_event(client, id)),
+
+		list_workloads: (customer_id) =>
+			with_client(pool, (client) => list_workloads(client, customer_id)),
+
+		suggest: (suggestion_query) =>
+			with_client(pool, (client) => suggest(client, suggestion_query)),
+
+		async list_choices() {
+			const list = (table: string) =>
+				query<Choice>(
+					`select ${table} as id, name, is_retired from pipeline.${table} order by lower(name)`,
+				);
+			const [
+				stages,
+				segments,
+				regions,
+				industries,
+				cohorts,
+				competitors,
+				source_environments,
+			] = await Promise.all([
+				query<StageChoice>(
+					'select stage as id, name, is_active, is_retired from pipeline.stage order by stage',
+				),
+				list('segment'),
+				list('region'),
+				list('industry'),
+				list('cohort'),
+				list('competitor'),
+				list('source_environment'),
+			]);
+			return {
+				stages,
+				segments,
+				regions,
+				industries,
+				cohorts,
+				competitors,
+				source_environments,
+			};
+		},
 
 		async get_stage_history(workload_id, snapshot) {
 			if (!(await get_workload(workload_id, snapshot))) return undefined;

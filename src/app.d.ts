@@ -8,6 +8,8 @@ declare global {
 		interface Locals {
 			/** Who is signed in. Only the sign-in and sign-out pages can be opened without this. */
 			participant?: Participant;
+			/** How to write dates and numbers, e.g. "en-US" */
+			locale: string;
 		}
 		// interface PageData {}
 		// interface PageState {}
