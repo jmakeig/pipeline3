@@ -1,0 +1,22 @@
+name: pipeline
+
+services:
+  database:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: pipeline
+      # For local development only. The port is reachable only from this machine.
+      POSTGRES_PASSWORD: pipeline
+      POSTGRES_DB: pipeline
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD', 'pg_isready', '--host=127.0.0.1', '--username=pipeline']
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+volumes:
+  database:

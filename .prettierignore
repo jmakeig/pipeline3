@@ -1,0 +1,4 @@
+package-lock.json
+/docs/
+/build/
+/.svelte-kit/

@@ -9,14 +9,38 @@ Sources: [user-spec.md](user-spec.md) and [technical-spec.md](technical-spec.md)
 | Phase | State |
 |-------|-------|
 | 1. User spec Q&A | **Done** (2026-12-31) |
-| 2. Technical spec Q&A | **In progress** |
-| 3. Implementation plan | Not started |
-| 4. Build | Not started |
+| 2. Technical spec Q&A | **Spec updated** (2026-12-31): awaiting Justin's review |
+| 3. Implementation plan | **Drafted** (2026-12-31): awaiting Justin's review |
+| 4. Build | **Milestones 1 and 2 built** (2026-12-31): awaiting Justin's review |
 
 **Next steps:**
 
-1. Work through the technical questions below.
-2. With Justin's go-ahead, update [technical-spec.md](technical-spec.md) to match, then write the implementation plan.
+1. Justin reviews milestone 2: the tables, the API and the drafted reference data.
+2. Start milestone 3.
+
+## Implementation plan
+
+Each milestone ends with something Justin can try or check. Work stops for review after each one.
+
+1. **Foundation.** Codespace starts PostgreSQL 18. SvelteKit project with the approved dependencies at exact versions, plus scripts for formatting, checking and testing. Script that applies the numbered `.sql` files.
+   - _Done when:_ a fresh Codespace runs an empty app that connects to the database.
+2. **Data model and API.** The API interface and its PostgreSQL implementation (D66), without any pages. Tables for customers, workloads, events, participants, reference data and sessions. Views for accumulated values and stage history. Reference data and sample data.
+   - _Done when:_ tests that call the API pass for creating events (including rollback when one fails), late entries, ties, cleared values, sets, and every velocity rule in the user spec, including the 19-day example.
+   - _Needs from Justin:_ the industry, competitor and source environment values, or approval of a drafted list.
+3. **Sign-in and page layout.** Development sign-in page, session hook, and the shared mobile-first layout and styles.
+   - _Done when:_ you can choose a participant, see who you are on every page, and sign out.
+4. **Adding an event.** Type-ahead for customers and workloads, the three paths, customer-only events, similar-name suggestions, and the event form, all calling the API from milestone 2. The core of the app.
+   - _Done when:_ all paths work on a phone-sized screen, and a failed save keeps what the user typed.
+5. **Customer, workload and participant pages.** Current values, event timeline, links between them, and redirects from former labels.
+   - _Done when:_ you can add an event from a page and see the values and timeline change.
+6. **Landing page.** Prioritized list using the first scoring approach, kept separate so it is easy to replace.
+   - _Done when:_ the sample data ranks sensibly, and each row shows its main reason.
+7. **Search.** Global search bar on every page, using the type-ahead from milestone 4, and the results page with facets.
+   - _Done when:_ misspelled names and words from comments find the right workload.
+8. **Velocity report.** Durations by stage, slicing by attributes, workloads in progress, and the quarterly trend.
+   - _Done when:_ the report matches figures worked out by hand from the sample data.
+
+After these: Google sign-in, then staging, then production.
 
 ## Decisions
 
@@ -74,6 +98,23 @@ Sources: [user-spec.md](user-spec.md) and [technical-spec.md](technical-spec.md)
 | D50 | 2026-12-31 | Whether customers or workloads rank higher in type-ahead **depends on the context**, i.e. which one the user is looking for. |
 | D51 | 2026-12-31 | A participant has an **email, label and name**. The label defaults to everything before the @ in the email. Each has a page listing their customers and workloads, and changes to their own details are not tracked with events. Assumed: email and label are unique, so a clash (same prefix, different domain) needs a different label. |
 | D52 | 2026-12-31 | **Event storage:** a typed column per attribute, plus a list of the attributes the event sets, so "cleared" differs from "not mentioned". Set members (e.g. competitors) go in separate tables, recorded as added or removed. |
+| D53 | 2026-12-31 | **Casing exceptions** to `lower_snake_case` are agreed and recorded in the technical spec. |
+| D54 | 2026-12-31 | **Approved starting dependencies:** `svelte`, `@sveltejs/kit`, `@sveltejs/vite-plugin-svelte`, `@sveltejs/adapter-node`, `vite`, `typescript`, `svelte-check`, `prettier`, `prettier-plugin-svelte`, `pg`, `@types/pg`, `@types/node`. No ORM. Anything else needs Justin's approval first. |
+| D55 | 2026-12-31 | **Current values come from views, except names and labels**, which are also stored on `customer` and `workload` so the database can enforce uniqueness (D31). They are updated in the same transaction as the event. The stored value is the accumulated current one (D7), so a rename logged late with an older valid time does not overwrite a newer name. |
+| D56 | 2026-12-31 | **Events are append-only by convention:** the app has no way to update or delete one. The database does not enforce this. |
+| D57 | 2026-12-31 | **The database enforces the other rules that must always hold:** no future valid times, a workload belongs to its event's customer, user events have a comment, and reference values exist. TypeScript handles the workflow, transactions and friendly errors. |
+| D58 | 2026-12-31 | Reference data lives in database tables, with a "retired" flag instead of deletion, so foreign keys stay valid. |
+| D59 | 2026-12-31 | **No triggers. Events are created only through the app**, which runs a proper transaction. When an event sets a name or label, the app updates the stored value (D55) in that transaction, reading it from the view. |
+| D60 | 2026-12-31 | **Search uses `pg_trgm`** for names, labels and comments, with no separate search service. |
+| D61 | 2026-12-31 | **Google sign-in is stubbed for now.** Sessions are real from the start: a session table, a secure cookie, and one server hook that sets the current participant, which is all the rest of the app reads. In development, a page lets the user pick a participant. It exists only when the build-time `dev` flag is on. |
+| D62 | 2026-12-31 | **Two PostgreSQL schemas:** `pipeline` for entity, event and reference data tables, and a separate one for sessions (assumed name: `auth`). Each has its own DDL and seed files. |
+| D63 | 2026-12-31 | **Schema changes are ordered `.sql` files applied in sequence.** The database records which version is loaded, and a small script applies only the newer files. No migration tool yet. |
+| D64 | 2026-12-31 | **Tests use Node's built-in test runner against a real PostgreSQL database**, focused on accumulation, velocity and transactions. Browser tests come later. |
+| D65 | 2026-12-31 | **Development uses the official `postgres:18` Docker image**, started automatically with the Codespace. |
+| D66 | 2026-12-31 | **Three layers in the middle tier:** form handling and input validation; an API interface covering all business logic; and an implementation of it with SQL specific to PostgreSQL. Each API call is a complete action, and nothing specific to the database leaves the implementation. |
+| D67 | 2026-12-31 | **Every task works without JavaScript**, using ordinary forms and page loads. JavaScript only makes it faster. |
+| D68 | 2026-12-31 | **URLs are `entity/label`, falling back to `entity/id`.** Workloads are nested under their customer, because their labels are unique only there. Events have no label, so they use their ID. Details are in the technical spec. |
+| D69 | 2026-12-31 | The drafted reference data (industries, source environments, competitors) is good enough to start with. It is in `db/reference_data.sql`. |
 
 ## To-do
 
@@ -84,6 +125,10 @@ Sources: [user-spec.md](user-spec.md) and [technical-spec.md](technical-spec.md)
   - [ ] Reference data (D37): decide for each list whether users can edit it or only admins can.
 - [ ] **More reports (D40).** For example, the share of active workloads with a recent event, as an early sign that the app is being used.
 - [ ] **Multi-tenancy.** Each organization, identified by the domain of its users' email addresses, has separate data. Work out: unique names and labels per tenant instead of globally (D31, D51), participants from another domain such as partners (D19), and public email domains.
+- [ ] **Bulk loading.** Loading data without going through the app. Needs admin privileges and extra care to keep references and stored names (D59) consistent.
+- [ ] **Declarative schema tool.** Keep the desired schema as DDL and have a tool work out the changes to get there. Candidates: pgschema, Atlas, pg-schema-diff. Check PostgreSQL 18 support, views, several schemas at once, and what is free. Always review the generated changes, because a rename can look like a drop and an add.
+- [ ] **Spanner support (D66).** A second implementation of the API interface. Work out: replacements for `pg_trgm` search and the PostgreSQL views, its own schema files, and running the same API tests against it.
+- [ ] **Google sign-in (D61). Must be done before deploying to staging.** Add routes that send the user to Google and handle their return, match participants by email, and store Google's account ID. Decide who can sign in (proposed: anyone in the organization's Google domain) and approve a library (proposed: `google-auth-library`).
 
 ## Open questions: user spec
 
@@ -158,10 +203,20 @@ Sources: [user-spec.md](user-spec.md) and [technical-spec.md](technical-spec.md)
 ## Open questions: technical spec
 
 - [x] **T1. Storing attribute changes.** Answered by D52.
-- [ ] **T2. Current values.** Computed by a view on every read (D34), or stored? Unique names and labels (D31) apply to current values, and a view can't enforce uniqueness. (Proposed: views for all attributes, plus the current name and label stored on `customer` and `workload` with unique constraints, updated in the same transaction as the event)
+- [x] **T2. Current values.** Answered by D55.
+- [x] **T3. Exceptions to `lower_snake_case`.** Answered by D53.
+- [x] **T4. Starting dependencies.** Answered by D54. Sign-in and testing libraries still to be discussed.
+- [ ] **T5. Admin overrides.** Assumed unless Justin objects: an override is another event, so the history stays append-only.
+- [x] **T6. Where the rules live.** Answered by D56 and D57.
+- [x] **T7. Search.** Answered by D60.
+- [x] **T8. Sign-in.** Answered by D61. Google sign-in is now a to-do.
+- [x] **T9. Changing the schema over time.** Answered by D63.
+- [x] **T13. URLs.** Answered by D68.
+- [ ] **T10. File layout.** Assumed unless Justin objects: `db/changes/` has one numbered sequence for both PostgreSQL schemas, with `pipeline` and `auth` in separate files; `db/reference_data.sql` and `db/seed.sql` (sample data, development only) are separate; the script also saves the resulting schema to `db/current_schema.sql`.
+- [x] **T11. Testing.** Answered by D64.
+- [x] **T12. Development database.** Answered by D65.
 - [ ] Database views that hide the bitemporal model (Justin's suggestion, D34): one for accumulated values at a snapshot, and probably another for stage history, which velocity needs
-- [ ] Foreign keys from bitemporal events to non-bitemporal reference data (D37): Justin expects strict constraints may not hold. Retiring values instead of deleting them (Q14a) would keep them valid.
-- [ ] Where reference data lives (D37): probably database tables (Justin's suggestion), and how values are added before there is a screen for it
-- [ ] Seed data: probably a static `.sql` file (Justin's suggestion, D38)
+- [x] Foreign keys from bitemporal events to reference data. Answered by D58.
+- [ ] How reference values are added before there is a screen for it
+- [ ] Seed data: probably a static `.sql` file (Justin's suggestion, D38). It skips the app, so it must set stored names itself (D59)
 - [ ] Making new reports easy to add on top of the accumulated events (D40)
-- [ ] How search is built (D41): PostgreSQL full-text and fuzzy matching, or something separate
