@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- Shown only when a problem prevents the app from showing its own error page -->
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>%sveltekit.error.message%</title>
+		<style>
+			:root {
+				color-scheme: light dark;
+				font-family: system-ui, sans-serif;
+				line-height: 1.5;
+			}
+			body {
+				max-width: 40rem;
+				margin: 0 auto;
+				padding: 2rem 1rem;
+			}
+		</style>
+	</head>
+	<body>
+		<h1>Pipeline isn’t working right now</h1>
+		<p>%sveltekit.error.message%</p>
+		<p><a href="/">Try again</a></p>
+	</body>
+</html>

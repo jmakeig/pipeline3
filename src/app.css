@@ -1,0 +1,364 @@
+/*
+ * The look of the whole app. Elements are styled directly, so most pages need no styles of their own.
+ * Sizes suit a phone first. Wider screens only get more space.
+ */
+
+:root {
+	color-scheme: light dark;
+
+	--background: light-dark(#f6f7f5, #151917);
+	--surface: light-dark(#ffffff, #1e2421);
+	--text: light-dark(#1b211e, #e8ece9);
+	--text_muted: light-dark(#59635d, #a3aea8);
+	--border: light-dark(#d5dad6, #37403b);
+	/* Dark enough to see the edge of a control */
+	--border_control: light-dark(#7d8881, #7b8780);
+	--accent: light-dark(#0b6b4b, #6fd3ab);
+	--on_accent: light-dark(#ffffff, #0c2219);
+	--danger: light-dark(#a92b1d, #ff9f92);
+
+	--space_xs: 0.25rem;
+	--space_s: 0.5rem;
+	--space_m: 1rem;
+	--space_l: 1.5rem;
+	--space_xl: 2.5rem;
+
+	--text_s: 0.875rem;
+	--text_l: 1.125rem;
+	--text_xl: 1.5rem;
+
+	--radius: 0.5rem;
+	/* The smallest size that is easy to tap */
+	--control_height: 2.75rem;
+
+	background: var(--background);
+	color: var(--text);
+	font-family: system-ui, sans-serif;
+	line-height: 1.5;
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+}
+
+*,
+::before,
+::after {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	overflow-wrap: break-word;
+}
+
+header,
+main {
+	/* Keeps clear of the rounded corners and camera of a phone held sideways */
+	padding-inline: max(var(--space_m), env(safe-area-inset-left))
+		max(var(--space_m), env(safe-area-inset-right));
+}
+
+header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space_m);
+	/* The same height with or without a button in it */
+	min-height: calc(
+		var(--control_height) + 2 * var(--space_s) + env(safe-area-inset-top) + 1px
+	);
+	padding-block: calc(var(--space_s) + env(safe-area-inset-top)) var(--space_s);
+	border-bottom: 1px solid var(--border);
+	background: var(--surface);
+}
+
+main {
+	max-width: 60rem;
+	margin-inline: auto;
+	padding-block: var(--space_l)
+		calc(var(--space_xl) + env(safe-area-inset-bottom));
+}
+
+main:focus {
+	outline: none;
+}
+
+h1,
+h2,
+h3 {
+	margin: 0 0 var(--space_s);
+	line-height: 1.25;
+	text-wrap: balance;
+}
+
+h1 {
+	font-size: var(--text_xl);
+}
+
+h2 {
+	font-size: var(--text_l);
+}
+
+h3 {
+	font-size: 1rem;
+}
+
+p {
+	max-width: 65ch;
+	margin: 0 0 var(--space_m);
+}
+
+small {
+	color: var(--text_muted);
+	font-size: var(--text_s);
+}
+
+a {
+	color: var(--accent);
+	text-underline-offset: 0.15em;
+}
+
+:focus-visible {
+	outline: 3px solid var(--accent);
+	outline-offset: 2px;
+}
+
+label {
+	display: block;
+	margin-bottom: var(--space_xs);
+	font-weight: 600;
+}
+
+button,
+input,
+select,
+textarea {
+	min-height: var(--control_height);
+	padding: var(--space_s) var(--space_m);
+	border: 1px solid var(--border_control);
+	border-radius: var(--radius);
+	background: var(--surface);
+	color: inherit;
+	/* At a smaller size, iPhones zoom in when a field is selected. */
+	font: inherit;
+}
+
+input:not([type='checkbox'], [type='radio'], [type='hidden']),
+select,
+textarea {
+	width: 100%;
+}
+
+input:is([type='checkbox'], [type='radio']) {
+	min-height: 0;
+	width: 1.25rem;
+	height: 1.25rem;
+	accent-color: var(--accent);
+}
+
+button {
+	border-color: transparent;
+	background: var(--accent);
+	color: var(--on_accent);
+	font-weight: 600;
+	cursor: pointer;
+}
+
+/* A less important action */
+button.quiet {
+	flex-shrink: 0;
+	border-color: var(--border_control);
+	background: transparent;
+	color: inherit;
+}
+
+button:disabled {
+	opacity: 0.6;
+	cursor: progress;
+}
+
+/* One of several things to choose from */
+.choice {
+	display: grid;
+	align-content: center;
+	width: 100%;
+	min-height: var(--control_height);
+	padding: var(--space_s) var(--space_m);
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	background: var(--surface);
+	color: inherit;
+	font-weight: 400;
+	text-align: start;
+	text-decoration: none;
+}
+
+@media (hover: hover) {
+	button:hover {
+		filter: brightness(0.92);
+	}
+
+	button.quiet:hover,
+	.choice:hover {
+		border-color: var(--accent);
+		filter: none;
+	}
+}
+
+/* A list that doesn't need bullets */
+:is(ul, ol).plain {
+	display: grid;
+	gap: var(--space_s);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.issue {
+	color: var(--danger);
+	font-weight: 600;
+}
+
+[aria-invalid='true'] {
+	border-color: var(--danger);
+}
+
+.field {
+	margin-bottom: var(--space_m);
+}
+
+.field > label:has(+ small) {
+	margin-bottom: 0;
+}
+
+.field > small {
+	display: block;
+	margin-bottom: var(--space_xs);
+}
+
+fieldset {
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+legend {
+	padding: 0;
+	font-weight: 600;
+}
+
+/* A checkbox or radio button along with its label, which is just as easy to tap */
+label.check {
+	display: flex;
+	align-items: center;
+	gap: var(--space_s);
+	min-height: var(--control_height);
+	margin: 0;
+	font-weight: 400;
+}
+
+label.check input {
+	flex-shrink: 0;
+	margin: 0;
+}
+
+summary {
+	padding-block: var(--space_s);
+	font-weight: 600;
+	cursor: pointer;
+}
+
+/* A part of a form that isn't always needed */
+details.section {
+	margin-bottom: var(--space_m);
+	padding-inline: var(--space_m);
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+}
+
+details.set {
+	margin-bottom: var(--space_s);
+}
+
+details.label {
+	margin-top: calc(-1 * var(--space_s));
+	margin-bottom: var(--space_s);
+}
+
+details.label > summary {
+	color: var(--text_muted);
+	font-size: var(--text_s);
+	font-weight: 400;
+}
+
+/* Names and values, such as the attributes of a customer */
+dl {
+	display: grid;
+	grid-template-columns: minmax(7rem, auto) 1fr;
+	gap: var(--space_xs) var(--space_m);
+	margin: 0;
+}
+
+dt {
+	color: var(--text_muted);
+}
+
+dd {
+	min-width: 0;
+	margin: 0;
+}
+
+section {
+	margin-top: var(--space_l);
+}
+
+/* A link to the most important thing to do on a page */
+a.button {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--control_height);
+	padding: var(--space_s) var(--space_m);
+	border-radius: var(--radius);
+	background: var(--accent);
+	color: var(--on_accent);
+	font-weight: 600;
+	text-decoration: none;
+}
+
+/* Something to look at and act on, with its own links */
+.card {
+	padding: var(--space_m);
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	background: var(--surface);
+}
+
+.visually_hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.columns {
+	display: grid;
+	column-gap: var(--space_m);
+}
+
+@media (min-width: 48rem) {
+	:root {
+		--text_xl: 2rem;
+	}
+
+	header,
+	main {
+		padding-inline: var(--space_l);
+	}
+
+	.columns {
+		grid-template-columns: 1fr 1fr;
+	}
+}

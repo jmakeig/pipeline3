@@ -1,0 +1,43 @@
+{
+	"name": "pipeline",
+	"version": "0.0.1",
+	"private": true,
+	"type": "module",
+	"engines": {
+		"node": "26.x"
+	},
+	"imports": {
+		"#lib/*": "./src/lib/*"
+	},
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"start": "node --env-file-if-exists=.env build",
+		"prepare": "svelte-kit sync",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"format": "prettier --write --list-different .",
+		"format:check": "prettier --check .",
+		"test": "node --env-file-if-exists=.env --test --test-timeout=60000 \"tests/**/*.test.ts\"",
+		"db:start": "docker compose up --detach --wait",
+		"db:stop": "docker compose stop",
+		"db:apply": "node --env-file-if-exists=.env scripts/db.ts apply",
+		"db:rebuild": "node --env-file-if-exists=.env scripts/db.ts rebuild"
+	},
+	"dependencies": {
+		"pg": "8.23.1"
+	},
+	"devDependencies": {
+		"@sveltejs/adapter-node": "6.0.8",
+		"@sveltejs/kit": "3.7.0",
+		"@sveltejs/vite-plugin-svelte": "7.4.0",
+		"@types/node": "26.6.12",
+		"@types/pg": "8.23.1",
+		"playwright": "1.66.1",
+		"prettier": "3.10.3",
+		"prettier-plugin-svelte": "4.2.0",
+		"svelte": "5.64.0",
+		"svelte-check": "4.8.2",
+		"typescript": "6.0.3",
+		"vite": "8.4.6"
+	}
+}
