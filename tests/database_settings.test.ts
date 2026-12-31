@@ -55,18 +55,18 @@ test('fuzzy search works with accents and other alphabets', async () => {
 	assert.deepEqual(await find('O\u0308resund'), ['accents']);
 });
 
-test('new connections use UTF-8 and UTC', async () => {
+test('new connections use UTF-8 and UTC, and don’t compile queries', async () => {
 	const client = new pg.Client({ connectionString: t.database.url });
 	await client.connect();
 	try {
 		const { rows } = await client.query<{ name: string; value: string }>(
 			`select name, setting || ' ' || source as value from pg_settings
-				where name in ('server_encoding', 'TimeZone') order by lower(name)`,
+				where name in ('server_encoding', 'TimeZone', 'jit') order by lower(name)`,
 		);
 		assert.deepEqual(
 			rows.map(({ value }) => value),
 			// Set by the database itself, whatever the server's default is
-			['UTF8 default', 'UTC database'],
+			['off database', 'UTF8 default', 'UTC database'],
 		);
 	} finally {
 		await client.end();

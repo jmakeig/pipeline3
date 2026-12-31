@@ -118,9 +118,10 @@ Every database, including staging and production, uses these settings:
 | `lc_collate` | `C` | Not used for sorting, because the locale provider does that |
 | `lc_ctype` | `C.UTF-8` | With `C`, fuzzy search would ignore letters outside of ASCII |
 | `timezone` | `UTC` | |
+| `jit` | `off` | PostgreSQL would spend far longer compiling the views’ queries than running them |
 
-* All but the time zone can’t change after a database is created. Create databases with `scripts/create_database.ts`, or with the same settings.
-* A schema change sets the time zone, and refuses to run if the encoding, locale provider, or fuzzy search is wrong
+* All but the time zone and `jit` can’t change after a database is created. Create databases with `scripts/create_database.ts`, or with the same settings.
+* Schema changes set the time zone and `jit`, and refuse to run if the encoding, locale provider, or fuzzy search is wrong
 * The default collation sorts by character code, which isn’t for people. Sort anything they see with `collate "unicode"`. The order is the same for every user, whatever their locale.
 * Names are the same if they differ only in case or in how Unicode writes a letter. Compare them with `pipeline.name_key`. The API normalizes text before saving or searching.
 
@@ -142,6 +143,8 @@ Every database, including staging and production, uses these settings:
 ## Search
 
 * Use `pg_trgm` for fuzzy matching of names, labels, and event comments. There is no separate search service.
+* Filtering and counting for the results page are plain TypeScript in `facets.ts`, on the current values of everything that matches
+* Each search has exactly one address, without empty fields or formatted amounts. The filter form redirects to it, so it can be shared between users with different locales.
 
 ## Schema changes
 

@@ -6,10 +6,22 @@
 		time_zone_cookie,
 		time_zone_cookie_max_age,
 	} from '#lib/time_zone.ts';
-	import { get_participant_url } from '#lib/urls.ts';
+	import TypeAhead from '#lib/components/TypeAhead.svelte';
+	import {
+		get_customer_url,
+		get_participant_url,
+		get_search_url,
+		get_workload_url,
+	} from '#lib/urls.ts';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
+
+	const search_text = $derived(
+		page.url.pathname === '/search'
+			? (page.url.searchParams.get('q') ?? '')
+			: '',
+	);
 
 	$effect(() => {
 		// The server can't know the time zone otherwise. It's used from the next page on.
@@ -29,7 +41,33 @@
 	{#if data.participant}
 		<!-- Pages about a customer or workload fill it in. -->
 		<a class="add" href={page.data.add_event_url ?? '/events/new'}>Add event</a>
-		<form method="post" action="/sign-out">
+		<search>
+			<form action="/search">
+				<!-- Starts over on each page, with the text that the results are for. -->
+				{#key page.url.pathname + search_text}
+					<TypeAhead
+						name="q"
+						label="Search"
+						text={search_text}
+						types={['customer', 'workload']}
+						is_best_first
+						is_compact
+						get_url={(suggestion) =>
+							suggestion.type === 'customer'
+								? get_customer_url(suggestion.customer)
+								: get_workload_url(
+										suggestion.workload.customer,
+										suggestion.workload,
+									)}
+						get_last_option={(text) => ({
+							text: `All results for “${text}”`,
+							url: get_search_url(text),
+						})}
+					/>
+				{/key}
+			</form>
+		</search>
+		<form class="account" method="post" action="/sign-out">
 			<a class="participant" href={get_participant_url(data.participant)}>
 				{data.participant.name}
 			</a>
@@ -43,7 +81,25 @@
 </main>
 
 <style>
-	header form {
+	header {
+		flex-wrap: wrap;
+	}
+
+	/* On a phone, this is a row of its own. */
+	search {
+		order: 1;
+		flex-basis: 100%;
+	}
+
+	@media (min-width: 48rem) {
+		search {
+			order: 0;
+			flex: 1 1 0;
+			max-width: 30rem;
+		}
+	}
+
+	.account {
 		display: flex;
 		align-items: center;
 		gap: var(--space_s);
@@ -57,8 +113,11 @@
 		text-decoration: none;
 	}
 
+	.account {
+		margin-inline-start: auto;
+	}
+
 	.add {
-		margin-inline-end: auto;
 		white-space: nowrap;
 	}
 

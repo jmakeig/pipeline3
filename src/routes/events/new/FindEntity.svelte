@@ -35,6 +35,7 @@
 		name="q"
 		label="Which workload or customer is it about?"
 		{text}
+		autofocus
 		types={['workload', 'customer']}
 		{get_url}
 		get_last_option={get_new_customer_option}

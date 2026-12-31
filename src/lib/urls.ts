@@ -33,6 +33,10 @@ export function get_event_page_url({
 		: get_customer_url(customer);
 }
 
+export function get_search_url(text: string): string {
+	return `/search?${new URLSearchParams({ q: text })}`;
+}
+
 /** The ID of an event's element in a timeline */
 export function get_event_anchor(id: string): string {
 	return `event_${id}`;

@@ -71,6 +71,12 @@ export interface PipelineApi {
 	/** Customers and workloads that match what someone is typing, starting with the best match */
 	suggest(query: SuggestionQuery): Promise<Suggestion[]>;
 
+	/**
+	 * Finds customers and workloads by name, label, or comment, starting with the best match, or
+	 * all of them if there's no text. Inactive workloads are included.
+	 */
+	search(query: SearchQuery): Promise<SearchResults>;
+
 	/** Everything that can be chosen from a list, including retired values */
 	list_choices(): Promise<Choices>;
 
@@ -336,8 +342,10 @@ export type PriorityReason =
 
 export interface SuggestionQuery {
 	text: string;
-	/** Which to include. The first one ranks higher when both match equally well. */
+	/** Which to include. The first one ranks higher. */
 	types: Suggestion['type'][];
+	/** Ranks the best match first, whatever its type. The order of the types only settles ties. */
+	is_best_first?: boolean;
 	/**
 	 * Finds only names that could be mistaken for the text, to avoid creating a duplicate. For
 	 * workloads, this looks only at those of the given customer.
@@ -352,6 +360,62 @@ export type Suggestion = {
 	| { type: 'customer'; customer: CustomerSummary }
 	| { type: 'workload'; workload: WorkloadSummary }
 );
+
+export type FacetName =
+	| 'type'
+	| 'stage'
+	| 'owner'
+	| 'segment'
+	| 'region'
+	| 'industry'
+	| 'cohort'
+	| 'competitor'
+	| 'source_environment';
+
+export interface SearchFilters {
+	/**
+	 * IDs, or "-" for those where it's not set. Within a facet, any of them can match. Workloads also
+	 * have the segment, region, industry, and cohorts of their customer.
+	 */
+	values: Partial<Record<FacetName, string[]>>;
+	size_min?: number;
+	size_max?: number;
+	/** Days, like "2026-12-31" */
+	close_from?: string;
+	close_to?: string;
+}
+
+export interface SearchQuery {
+	text: string;
+	filters: SearchFilters;
+	/** Starts with 1 */
+	page: number;
+	page_size: number;
+}
+
+export type SearchResult = {
+	/** The comment that matches best, if any do */
+	matched_comment: string | null;
+} & (
+	| { type: 'customer'; customer: Customer; workloads: WorkloadSummary[] }
+	| {
+			type: 'workload';
+			workload: WorkloadSummary;
+			size: number | null;
+			close_date: string | null;
+	  }
+);
+
+/** How many results each value has, given all of the other filters */
+export type Facets = Record<FacetName, { value: string; count: number }[]>;
+
+export interface SearchResults {
+	/** Only those on the requested page */
+	results: SearchResult[];
+	/** How many there are on all pages */
+	total: number;
+	facets: Facets;
+}
 
 export interface Choice {
 	id: string;

@@ -13,9 +13,14 @@
 		text?: string;
 		/** Which to suggest. The first one ranks higher. */
 		types: Suggestion['type'][];
+		is_best_first?: boolean;
 		get_url: (suggestion: Suggestion) => string;
 		/** Another option to show below the suggestions, e.g. to create something with this name */
 		get_last_option?: (text: string) => { text: string; url: string };
+		/** Whether to start typing here right away */
+		autofocus?: boolean;
+		/** Shows the label inside the field instead of above it */
+		is_compact?: boolean;
 	}
 
 	let {
@@ -25,6 +30,9 @@
 		types,
 		get_url,
 		get_last_option,
+		is_best_first = false,
+		autofocus = false,
+		is_compact = false,
 	}: Props = $props();
 
 	const id = $props.id();
@@ -69,7 +77,10 @@
 		timer = setTimeout(async () => {
 			request = new AbortController();
 			const { signal } = request;
-			const found = await fetch_suggestions({ text: next_text, types }, signal);
+			const found = await fetch_suggestions(
+				{ text: next_text, types, is_best_first },
+				signal,
+			);
 			// Something else was typed in the meantime.
 			if (signal.aborted) return;
 			suggestions = found;
@@ -124,7 +135,7 @@
 	</li>
 {/snippet}
 
-<label for={id}>{label}</label>
+<label for={id} class={{ visually_hidden: is_compact }}>{label}</label>
 <div class="type_ahead">
 	<!-- svelte-ignore a11y_autofocus -->
 	<input
@@ -147,7 +158,8 @@
 		autocapitalize="off"
 		spellcheck="false"
 		enterkeyhint="search"
-		autofocus
+		placeholder={is_compact ? label : undefined}
+		{autofocus}
 	/>
 	<ul id="{id}_options" role="listbox" aria-label={label} hidden={!is_expanded}>
 		{#each suggestions as suggestion, index (get_url(suggestion))}

@@ -15,6 +15,7 @@ export const GET: RequestHandler = async ({ url }) => {
 			types: requested.filter((type) =>
 				all_types.includes(type as never),
 			) as typeof all_types,
+			is_best_first: url.searchParams.has('best_first'),
 			similar_names:
 				similar_to === null ? undefined : { customer_id: similar_to || null },
 		}),

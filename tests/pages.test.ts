@@ -81,11 +81,51 @@ describe('pages', { concurrency: 4 }, () => {
 			const live = page.locator('main ol > li', {
 				hasText: 'Reporting Refresh',
 			});
-			assert.equal(await live.locator('.reason').innerText(), 'Go live');
+			assert.equal(await live.locator('.main').innerText(), 'Go live');
 			await page.getByRole('link', { name: 'Hide inactive and live' }).click();
 			await page.getByText('Reporting Refresh').waitFor({ state: 'detached' });
 			await item.getByRole('link', { name: 'Globex' }).click();
 			await page.getByRole('heading', { name: 'Globex', level: 1 }).waitFor();
+			await page.context().close();
+		});
+
+		test(`searching and filtering (${name})`, async () => {
+			const page = await app.open(setting, '/participants/casey');
+			await page.getByRole('combobox', { name: 'Search' }).fill('wharehouse');
+			await page.keyboard.press('Enter');
+			await page
+				.getByRole('heading', { name: 'Results for “wharehouse”' })
+				.waitFor();
+			await check_fits(page);
+			const results = page.locator('.results li:has(.card)');
+			assert.equal(await results.count(), 2);
+			assert.match(await results.last().innerText(), /Initech|Acme Corp/);
+			assert.equal(await page.getByText('Stalled (inactive)').count(), 1);
+
+			if (setting.device === 'phone') await page.getByText('Filters').click();
+			await page.getByRole('checkbox', { name: /^Stalled/ }).check();
+			if (!setting.has_javascript) {
+				await page.getByRole('button', { name: 'Show results' }).click();
+				await page.getByText('Filters (1)').click();
+			}
+			await page.getByText('1 result', { exact: true }).waitFor();
+			await page.waitForURL('**/search?q=wharehouse&stage=90');
+			await check_fits(page);
+
+			await page.getByLabel('From').first().fill('1M');
+			await page.getByRole('button', { name: 'Show results' }).click();
+			await page.getByText('Nothing found.').waitFor();
+			assert.match(page.url(), /size_min=1000000/);
+			if (setting.device === 'phone') {
+				// These closed, to make space for the results.
+				await page.getByText('Filters (2)').click();
+			}
+			assert.equal(
+				await page.getByLabel('From').first().inputValue(),
+				'1,000,000',
+			);
+			await page.getByRole('link', { name: 'Clear filters' }).click();
+			await page.getByText('2 results', { exact: true }).waitFor();
 			await page.context().close();
 		});
 
@@ -165,6 +205,23 @@ describe('pages', { concurrency: 4 }, () => {
 	}
 
 	const setting: Setting = { device: 'desktop', has_javascript: true };
+
+	test('the search bar goes straight to a suggestion', async () => {
+		const page = await app.open(setting, '/');
+		const field = page.getByRole('combobox', { name: 'Search' });
+		await field.pressSequentially('globx');
+		await page.getByRole('option', { name: /^Globex Customer/ }).waitFor();
+		await page.keyboard.press('ArrowDown');
+		await page.keyboard.press('Enter');
+		await page.getByRole('heading', { name: 'Globex', level: 1 }).waitFor();
+		assert.equal(await field.inputValue(), '');
+
+		await field.pressSequentially('fraud');
+		await page.getByRole('option', { name: 'All results for “fraud”' }).click();
+		await page.getByRole('heading', { name: 'Results for “fraud”' }).waitFor();
+		assert.equal(await field.inputValue(), 'fraud');
+		await page.context().close();
+	});
 
 	test('picking a day offers the events of that day', async () => {
 		const { customer, workload, change } =

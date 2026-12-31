@@ -19,6 +19,7 @@ import { create_event } from './create_event.ts';
 import { in_transaction, with_client } from './database.ts';
 import { list_priorities } from './priorities.ts';
 import { get_event, get_participation, list_workloads } from './summaries.ts';
+import { search } from './search.ts';
 import { suggest } from './suggest.ts';
 import { list_events } from './timeline.ts';
 
@@ -171,6 +172,9 @@ export function create_postgres_api(pool: Pool): PipelineApi {
 
 		suggest: (suggestion_query) =>
 			with_client(pool, (client) => suggest(client, suggestion_query)),
+
+		search: (search_query) =>
+			with_client(pool, (client) => search(client, search_query)),
 
 		async list_choices() {
 			const list = (table: string) =>

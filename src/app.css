@@ -205,7 +205,7 @@ button:disabled {
 }
 
 /* A list that doesn't need bullets */
-ul.plain {
+:is(ul, ol).plain {
 	display: grid;
 	gap: var(--space_s);
 	margin: 0;

@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { format_currency, format_date, format_day } from '#lib/format.ts';
+	import WorkloadCard from '#lib/components/WorkloadCard.svelte';
+	import { format_currency, format_day } from '#lib/format.ts';
 	import type {
 		PrioritizedWorkload,
 		PriorityReason,
 	} from '#lib/server/api/pipeline_api.ts';
-	import { get_customer_url, get_workload_url } from '#lib/urls.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -39,7 +39,7 @@
 	}
 
 	/** Everything else that's known, without repeating that */
-	function describe_rest(item: PrioritizedWorkload): string {
+	function get_details(item: PrioritizedWorkload): string[] {
 		const { workload, is_finished, size, close_date } = item;
 		const reason = is_finished ? null : item.reason;
 		return [
@@ -47,17 +47,14 @@
 				? ''
 				: workload.stage === null
 					? 'No stage yet'
-					: get_stage_name(workload.stage),
+					: (get_stage_name(workload.stage) ?? ''),
 			size !== null && reason?.type !== 'size'
 				? format_currency(size, data.locale)
 				: '',
 			close_date && reason?.type !== 'close_date'
 				? `close date ${format_day(close_date, data.locale)}`
 				: '',
-			workload.owners.join(', '),
-		]
-			.filter(Boolean)
-			.join(' · ');
+		];
 	}
 </script>
 
@@ -67,45 +64,22 @@
 
 <h1>What to work on next</h1>
 
-<ol>
+<ol class="plain">
 	{#each data.priorities as item (item.workload.id)}
-		<li class="card">
-			<h2>
-				<a href={get_workload_url(item.workload.customer, item.workload)}>
-					{item.workload.name ?? 'Unnamed workload'}
-				</a>
-			</h2>
-			<div class="customer">
-				<a href={get_customer_url(item.workload.customer)}>
-					{item.workload.customer.name}
-				</a>
-				{#if item.role}
-					<span class="role">
-						{item.role === 'owner' ? 'You own this' : 'You collaborate on this'}
-					</span>
-				{/if}
-			</div>
-			{#if describe_main(item)}
-				<div class="reason">{describe_main(item)}</div>
-			{/if}
-			<small>{describe_rest(item)}</small>
-			{#if !item.workload.name}
-				<small>
-					Started {format_date(
-						item.workload.started_at,
-						data.locale,
-						data.time_zone,
-					)}{#if item.workload.latest_comment}: “{item.workload
-							.latest_comment}”{/if}
-				</small>
-			{/if}
+		<li>
+			<WorkloadCard
+				workload={item.workload}
+				role={item.role}
+				main={describe_main(item)}
+				details={get_details(item)}
+			/>
 		</li>
 	{:else}
 		<li>There’s nothing to work on yet.</li>
 	{/each}
 </ol>
 
-<p>
+<p class="more">
 	{#if data.show_all}
 		<a href="/">Hide inactive and live workloads</a>
 	{:else}
@@ -114,34 +88,7 @@
 </p>
 
 <style>
-	ol {
-		display: grid;
-		gap: var(--space_s);
-		margin: 0 0 var(--space_l);
-		padding: 0;
-		list-style: none;
-	}
-
-	h2 {
-		margin: 0;
-	}
-
-	.customer {
-		display: flex;
-		flex-wrap: wrap;
-		column-gap: var(--space_m);
-	}
-
-	.role {
-		color: var(--text_muted);
-	}
-
-	.reason {
-		margin-top: var(--space_xs);
-		font-weight: 600;
-	}
-
-	small {
-		display: block;
+	.more {
+		margin-top: var(--space_l);
 	}
 </style>

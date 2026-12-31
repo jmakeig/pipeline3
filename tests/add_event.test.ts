@@ -55,7 +55,7 @@ async function find(
 	text: string,
 	result: RegExp,
 ): Promise<void> {
-	await page.getByRole('combobox').fill(text);
+	await page.getByRole('combobox', { name: /Which workload/ }).fill(text);
 	if (has_javascript) {
 		await page.getByRole('option', { name: result }).first().click();
 	} else {
@@ -184,7 +184,7 @@ describe('adding an event', { concurrency: 4 }, () => {
 
 	test('the type-ahead works with only a keyboard', async () => {
 		const page = await open({ device: 'desktop', has_javascript: true });
-		const field = page.getByRole('combobox');
+		const field = page.getByRole('combobox', { name: /Which workload/ });
 		await field.pressSequentially('customer 360');
 		await page.getByRole('option', { name: /^Customer 360/ }).waitFor();
 		await page.keyboard.press('Escape');
@@ -210,7 +210,9 @@ describe('adding an event', { concurrency: 4 }, () => {
 
 	test('pressing Enter without choosing a suggestion shows a page of results', async () => {
 		const page = await open({ device: 'desktop', has_javascript: true });
-		await page.getByRole('combobox').fill('warehouse');
+		await page
+			.getByRole('combobox', { name: /Which workload/ })
+			.fill('warehouse');
 		await page.keyboard.press('Enter');
 		await page
 			.getByRole('heading', { name: 'Matches for “warehouse”' })

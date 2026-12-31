@@ -54,7 +54,8 @@ export async function create_test_api({
 		await load_data(client, join(directory, 'reference_data.sql'));
 		if (sample_data) await load_data(client, join(directory, 'seed.sql'));
 	} finally {
-		client.release();
+		// Database settings only apply to new connections, so don't reuse this one.
+		client.release(true);
 	}
 	const api = create_postgres_api(database.pool);
 	const { id: author } = value_of(
