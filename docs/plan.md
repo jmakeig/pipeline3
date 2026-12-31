@@ -1,95 +1,167 @@
-# Sales Pipeline App — Plan
+# Pipeline: Plan
 
-_Working document. Last updated: 2026-12-06._
+_Last updated: 2026-12-31_
 
-Approach: settle the functional design first (user journeys, business entities, rules), then the technical design.
+Sources: [user-spec.md](user-spec.md) and [technical-spec.md](technical-spec.md). This file tracks questions and decisions. The user spec was updated to match these decisions on 2026-12-31, including the items marked "Assumed".
 
-## 1. Overview
+## Status
 
-### Purpose
-A web app the sales team uses to track its pipeline. The goal is visibility, so the team closes deals faster.
+| Phase | State |
+|-------|-------|
+| 1. User spec Q&A | **Done** (2026-12-31) |
+| 2. Technical spec Q&A | **In progress** |
+| 3. Implementation plan | Not started |
+| 4. Build | Not started |
 
-### Users
-- One sales team of roughly 10–20 people.
-- Single tenant: an internal tool for our own team, not a SaaS product.
+**Next steps:**
 
-### Success criteria
-1. **One source of truth.** A central, authoritative view of which opportunities are in play.
-2. **Blockers.** Identify what is blocking deals, so we know where to focus attention.
-3. **Time to revenue.** Measure the time from qualified lead to revenue, then reduce it.
-4. **History and shared knowledge.** A queryable history for improving our process, plus shared knowledge that doesn't live only in personal email, spreadsheets, or chat.
+1. Work through the technical questions below.
+2. With Justin's go-ahead, update [technical-spec.md](technical-spec.md) to match, then write the implementation plan.
 
-### Scope
-MVP. An internal app that supports the team's process.
+## Decisions
 
-## 2. Pipeline and stages
+| # | Date | Decision |
+|---|------|----------|
+| D1 | 2026-12-30 | A "temporary" workload is **just a workload without a name and label**, not a special type or state. Name and label are optional on workloads and can be set later. A customer can have many unnamed workloads. |
+| D2 | 2026-12-30 | Every customer gets **one unnamed workload by default**, created with the customer. A customer therefore starts with one workload, not zero as the spec says. |
+| D3 | 2026-12-30 | **Consolidating duplicate workloads is a common activity**, because users often work separately on what turns out to be the same workload. It is a matter of user incentives or automation, **not entity modeling**. Design deferred to a later round. |
+| D4 | 2026-12-30 | Every event references a customer and, optionally, one of that customer's workloads. |
+| D5 | 2026-12-30 | **Customer events** and **workload events** can be modeled as separate types. A customer event can update only customer attributes; a workload event can update only workload attributes. |
+| D6 | 2026-12-30 | The UI may let a user submit a customer event and a workload event together. They are applied in one transaction with the same system time. |
+| D7 | 2026-12-30 | **Attribute value at a snapshot:** among events that set the attribute and whose system time is at or before the snapshot, take the one with the latest valid time at or before the snapshot. Tie-break: the latest system time wins (assumed; see Q3a). |
+| D8 | 2026-12-30 | An event's valid time cannot be in the future, i.e. later than its system time. |
+| D9 | 2026-12-30 | **Attributes have no default values.** An attribute that no event has set is NULL. "Defaulting" optional attributes during inline creation means leaving them NULL. |
+| D10 | 2026-12-30 | A new workload has no stage. **A workload with no stage is excluded from velocity tracking**; its clock starts at the valid time of the first event that sets a stage. |
+| D11 | 2026-12-30 | **Duration between two stages** is the last occurrence of the higher stage minus the first occurrence of the lower stage, by valid time. An occurrence is a point where the **accumulated** stage changes to that stage, not every event that sets it. A negative duration counts as zero: `MAX(duration, 0)`. Rework is included on purpose, because it reflects the actual cost. Durations of adjacent stages can overlap, so the full cycle is measured end to end, not by adding them up. |
+| D12 | 2026-12-30 | Stalled, Disqualified and Lost are **inactive** stages, not "terminal" (the spec's term). Any of them can be revived by an event that sets an active stage. |
+| D13 | 2026-12-30 | Time spent inactive counts towards durations under D11. Inactive stages are not "higher" than active ones, so moving to one is not progress. (Assumed from the discussion of Q5) |
+| D14 | 2026-12-30 | **Participant** is a new entity, alongside customer, workload and event. |
+| D15 | 2026-12-30 | Customers and workloads each have **owners** and **collaborators**, each zero to many participants. |
+| D16 | 2026-12-30 | The owner defaults to the user who creates the customer or workload. |
+| D17 | 2026-12-30 | Events are either **user events** (initiated by a user, comment required) or **system events** (generated by the app). |
+| D18 | 2026-12-30 | The default owner (D16) is set by a system event, created **in the same transaction** as the customer or workload. This keeps D9 intact: the value comes from an event, not a default. |
+| D19 | 2026-12-30 | A participant is **anyone on our side**, whether or not they use the app, and is linked to a sign-in if they have one. People at the customer are not participants. |
+| D20 | 2026-12-30 | Any signed-in user can log events on any customer or workload. Knowingly too broad; fine-grained entitlements are deferred. |
+| D21 | 2026-12-30 | The landing page shows everyone's workloads by default. Being an owner or collaborator **raises a workload's priority** for the current user but does not filter the list. |
+| D22 | 2026-12-30 | Logging an event does not make the user a collaborator. The event form has an opt-in checkbox to add them. |
+| D23 | 2026-12-30 | The landing page ranks workloads by **quantitative measures only**: stage duration, close date and size, plus the boost in D21. Qualitative signals ("blocked", "escalate") are out for now, but the design must not rule them out later. |
+| D24 | 2026-12-30 | **Intelligent prioritization is the core benefit of the app.** It needs dedicated design work and possibly several approaches (see To-do). The first ranking is a starting point, so it must be easy to replace. |
+| D25 | 2026-12-30 | The first ranking is a **score**: each measure in D23 adds points, and the total sets the order. |
+| D26 | 2026-12-30 | Valid time defaults to now and can be set earlier. **The relative order of events within a day matters; precision of minutes or below does not.** |
+| D27 | 2026-12-30 | One event can change several attributes, with one comment and one valid time. The same goes for a combined submission (D6). |
+| D28 | 2026-12-30 | **Velocity is always calculated on valid times, as of a system time that defaults to now.** |
+| D29 | 2026-12-30 | **No voiding or "correction" concept.** Events only assert what was effective when, and accumulation (D7) does the rest. To change what was effective on a date, log another event with that valid time. |
+| D30 | 2026-12-30 | Moving an event to another workload (reparenting) is deferred, along with consolidating workloads (D3). |
+| D31 | 2026-12-30 | **Customer names and labels are globally unique. Workload names and labels are unique within their customer.** Unnamed workloads (D1) are exempt, so a customer can have several. |
+| D32 | 2026-12-30 | **Names and labels are bitemporal attributes, set through events like any other.** Uniqueness (D31) applies to current values. Old labels redirect using that history, unless something else now uses the label. |
+| D33 | 2026-12-30 | Multi-value attributes (owners, collaborators, competitors, source environments) are **unordered sets**. |
+| D34 | 2026-12-30 | **Users see a flat model.** Everywhere in the app, including report filters, an attribute has one value: the accumulated value at the snapshot time, which defaults to now. Bitemporal details stay hidden. |
+| D35 | 2026-12-30 | History, for velocity or audit, is a separate concern from the flat model (D34). |
+| D36 | 2026-12-30 | "Deleting" an attribute's value resets it to NULL, through an event like any other change. Earlier values stay in the history. |
+| D37 | 2026-12-30 | **Reference data** (e.g. industry, cohort, segment, region, competitor, source environment, stage) is managed separately from customers and workloads and is **not bitemporal**. |
+| D38 | 2026-12-30 | Start fresh, with no import of existing data. |
+| D39 | 2026-12-30 | Out of the first version: customer contacts, attachments, notifications and export. (Comment search was also on this list until D41.) |
+| D40 | 2026-12-30 | Expect many reports over time, all queried from the accumulated events. Velocity is the only one required for the first version. |
+| D41 | 2026-12-31 | **Global search on every page** (added to the user spec by Justin): type-ahead on customer and workload names and labels, lower-ranked matches on event comments, and facets for entities and their properties. |
+| D42 | 2026-12-31 | **Search must tolerate typos and support fuzzy matching.** |
+| D43 | 2026-12-31 | Search includes inactive workloads. It matches current names and labels only, not former ones. (Old links still redirect, D32.) |
+| D44 | 2026-12-31 | **Adding an event has three paths** (added to the user spec by Justin), from most to least common: an existing workload; a new workload for an existing customer; a new customer and workload. Each leads straight to the event form with the customer and workload filled in. |
+| D45 | 2026-12-31 | When picking a workload for an event, users can find it by name, label or **a recent comment**. |
+| D46 | 2026-12-31 | Everything created while adding an event is saved in **one transaction** with the event. If the event fails, nothing is saved. |
+| D47 | 2026-12-31 | **Customers always need a name and label.** A workload's name can be skipped, which means it is temporary or unknown (D1). |
+| D48 | 2026-12-31 | A new customer automatically gets one workload (D2), which the user can optionally name while creating the customer. The flow does not create a second one. |
+| D49 | 2026-12-31 | **Type-ahead suggests only customers and workloads.** They match on their names and labels, and on the comments of their events, with more recent comments ranked higher. |
+| D50 | 2026-12-31 | Whether customers or workloads rank higher in type-ahead **depends on the context**, i.e. which one the user is looking for. |
+| D51 | 2026-12-31 | A participant has an **email, label and name**. The label defaults to everything before the @ in the email. Each has a page listing their customers and workloads, and changes to their own details are not tracked with events. Assumed: email and label are unique, so a clash (same prefix, different domain) needs a different label. |
+| D52 | 2026-12-31 | **Event storage:** a typed column per attribute, plus a list of the attributes the event sets, so "cleared" differs from "not mentioned". Set members (e.g. competitors) go in separate tables, recorded as added or removed. |
 
-_TBD_
+## To-do
 
-## 3. Business entities
+- [ ] **Smarter prioritization (D24).** Work out what makes a workload the best one to engage next, and compare approaches: tuned scoring, comparison with how past deals progressed, qualitative signals from comments, AI-generated suggestions. Decide how to tell whether the ranking improves velocity.
+- [ ] **Merging workloads (D3).** Common, because users often work separately on the same workload. Work out what prompts users to clean up, what can be automated (e.g. spotting likely duplicates), and what happens to the duplicate's events, history and links.
+- [ ] **Reparenting events (D30).** Let a user move an event to another workload. Closely related to merging, so design them together.
+- [ ] **Fine-grained entitlements (D20).** Replace "any signed-in user can log events on anything". Includes:
+  - [ ] Reference data (D37): decide for each list whether users can edit it or only admins can.
+- [ ] **More reports (D40).** For example, the share of active workloads with a recent event, as an early sign that the app is being used.
+- [ ] **Multi-tenancy.** Each organization, identified by the domain of its users' email addresses, has separate data. Work out: unique names and labels per tenant instead of globally (D31, D51), participants from another domain such as partners (D19), and public email domains.
 
-_TBD_
+## Open questions: user spec
 
-## 4. Business rules
+### Round 1: events, time and stages
 
-_TBD_
+- [x] **Q1. Customer-level events.** Answered by D4-D6.
+- [x] **Q2. Default workload.** Answered by D1 and D2.
+- [x] **Q3. Which value is current.** Answered by D7 and D8. Follow-up:
+  - [ ] **Q3a.** Tie-break in D7 is assumed unless Justin objects.
+- [x] **Q4. Velocity with backward moves.** Answered by D11. Follow-up:
+  - [ ] **Q4a.** Assumed unless Justin objects: durations to or from a stage never entered are blank, not zero. Note for the build: `GREATEST(NULL, 0)` returns 0 in PostgreSQL, so blanks need separate handling.
+- [x] **Q5. Inactive stages.** Answered by D12 and D13.
+- [x] **Q6. No stage yet.** Answered by D10.
 
-## 5. Roles and permissions
+### Round 2: people and daily use
 
-_TBD_
+- [x] **Q7. Ownership.** Answered by D14-D16. Follow-ups:
+  - [x] **Q7a.** Who can be a participant. Answered by D19.
+  - [x] **Q7b.** How D16 fits with D9. Answered by D17 and D18.
+  - [x] **Q7c.** What owners and collaborators mean in practice. Answered by D20-D22.
+- [ ] **Q8. Prioritization.** How the landing page ranks workloads:
+  - [x] **Q8a.** Which signals count. Answered by D23.
+  - [x] **Q8d.** How the measures combine at first. Answered by D25. Details assumed unless Justin objects: equal weights to start, missing values add nothing, overdue close dates score highest, and each row shows its main reason.
+  - [x] **Q8b.** "Blocked"/"escalate" signals. Deferred by D23.
+  - [ ] **Q8c.** Assumed unless Justin objects: inactive workloads are hidden by default, and workloads with no stage are shown.
+- [x] **Q9. Logging an event.** What the form asks for:
+  - [x] **Q9a.** Valid time precision. Answered by D26. Assumed unless Justin objects: for an earlier day the user picks only the date, and the event goes after that day's existing events for the same customer or workload; the user can move it earlier in the day.
+  - [x] **Q9b.** Several attributes in one event. Answered by D27.
+- [x] **Q10. Correcting mistakes.** Answered by D29. Follow-up:
+  - [x] **Q10a.** What counts as an occurrence. Answered in D11.
 
-## 6. User journeys
+### Round 3: names, lists and reports
 
-_TBD_
+- [x] **Q11. Names and labels.**
+  - [x] **Q11a.** Uniqueness. Answered by D31.
+  - [ ] **Q11b.** Assumed unless Justin objects: lists show unnamed workloads with start date, owner and latest comment; the URL uses the ID until there is a label.
+  - [x] **Q11c.** Renames. Answered by D32.
+- [ ] **Q12. Changing and clearing values.**
+  - [ ] **Q12a.** Changing a set (D33). Assumed unless Justin objects: events add and remove members, and D7 applies to each member separately, so a late entry never drops members by accident.
+  - [x] **Q12b.** Clearing a value. Answered by D36.
+- [ ] **Q13. Velocity report.**
+  - [x] **Q13a.** Which value applies when slicing. Answered by D34.
+  - [ ] **Q13b.** Figures. Assumed unless Justin objects: median, average and number of workloads for each pair of neighboring stages and for Qualify to Go live, plus a simple trend by quarter.
+  - [ ] **Q13c.** Workloads in progress. Assumed unless Justin objects: left out of completed durations; time in current stage shown separately.
+- [x] **Q14. Reference data.** Answered by D37. Details:
+  - [ ] **Q14a.** Assumed unless Justin objects: values are retired, not deleted, so past events still point to something. Still needed: the industry values.
+  - [ ] **Q14b.** Assumed unless Justin objects: a customer can be in several cohorts, and the first version has no screen for editing reference data. Who can edit each list is deferred to entitlements (see To-do).
+- [x] **Q15. Scope of the first version.** Answered by D38-D40.
 
-## 7. Reporting and metrics
+### Round 4: search
 
-_TBD_
+- [ ] **Q16. Search (D41).**
+  - [x] **Q16a.** Type-ahead. Answered by D49 and D50. Assumed unless Justin objects: name and label matches rank above comment matches (D41); when adding an event, workloads rank first; when choosing a customer for a new workload, only customers appear; in the global search bar, the best match comes first regardless of type; Enter opens a results page with facets.
+  - [x] **Q16b.** What a result is. Answered by D49 for type-ahead: the customer or workload, not the comment. Assumed for the results page too, with the best matching comment shown underneath.
+  - [ ] **Q16c.** Which facets? (Assumed unless Justin objects: entity type, stage, owner, segment, region, industry, cohort, competitor, source environment, plus ranges for size and close date; workloads take on their customer's properties)
+  - [ ] **Q16d.** Can the results page be opened without a search term, as a filterable list of everything? (Assumed unless Justin objects: yes)
+  - [ ] **Q16e.** Assumed unless Justin objects: fuzzy matching (D42) covers comments as well as names; inactive workloads are marked as such; a customer match also lists its workloads, including unnamed ones.
 
-## 8. Data migration
+### Found while updating the spec
 
-_TBD_
+- [x] **Q18. Participant details.** Answered by D51.
 
-## 9. Technical design
+### Round 5: adding an event
 
-_Deferred until the functional design is settled._
+- [x] **Q17. Adding an event (D44-D50).**
+  - [x] **Q17a.** Minimum details. Answered by D47. Assumed unless Justin objects: the label is generated from the name and can be edited.
+  - [x] **Q17b.** Workloads for a new customer. Answered by D48.
+  - [ ] **Q17c.** Assumed unless Justin objects: customer-only events (D4) are still possible in this flow, as a choice after picking a customer.
+  - [ ] **Q17d.** Assumed unless Justin objects: creating a customer or workload shows similar existing ones first, without blocking, to prevent duplicates (D3).
+  - [ ] **Q17e.** Assumed unless Justin objects: nothing is saved until the event is submitted, so cancelling needs no cleanup; if saving fails, the form keeps what was typed; "Add event" is available on every page and is pre-filled from a customer or workload page.
 
----
+## Open questions: technical spec
 
-## Open questions
-
-### Pipeline
-- [ ] What stages does a deal go through, from qualified lead to closed?
-- [ ] Do all deals follow the same stages, or do some types differ (e.g. new business vs. renewal/expansion, different products)?
-- [ ] Can deals move backwards or skip stages?
-- [ ] What makes a lead "qualified"? Does qualification happen in the app, or before a deal is entered?
-
-### Deals
-- [ ] Which fields matter? Candidates: account, contacts, value, expected close date, owner, products, probability, source.
-- [ ] Single owner, or a deal team (e.g. AE + SE + manager)?
-- [ ] Do we sell to companies with several contacts each, or to individuals?
-
-### Blockers
-- [ ] What does a blocker look like in practice?
-- [ ] Should blockers be explicit records (owner, date raised, date resolved), or is an inferred "stuck" signal enough (inactivity, too long in a stage)?
-- [ ] Who acts on blockers?
-
-### Time to revenue
-- [ ] When does the clock start (lead qualified vs. deal created), and when does it stop (signed, closed-won, first payment)?
-- [ ] Do we need time per stage, or only total cycle time?
-
-### Roles
-- [ ] Are there managers with extra capabilities (forecasts, reassigning deals, editing others' deals)?
-- [ ] Should everyone see every deal, or is anything restricted?
-
-### Current state
-- [ ] Where does pipeline data live today: spreadsheets, a CRM, email?
-- [ ] Do we need to import existing deals at launch?
-
-## Decision log
-
-| Date | Decision |
-|------|----------|
-| 2026-12-06 | Single tenant, internal tool for one team; not SaaS. |
-| 2026-12-06 | Target an MVP. |
-| 2026-12-06 | Functional design first, technical design after. |
+- [x] **T1. Storing attribute changes.** Answered by D52.
+- [ ] **T2. Current values.** Computed by a view on every read (D34), or stored? Unique names and labels (D31) apply to current values, and a view can't enforce uniqueness. (Proposed: views for all attributes, plus the current name and label stored on `customer` and `workload` with unique constraints, updated in the same transaction as the event)
+- [ ] Database views that hide the bitemporal model (Justin's suggestion, D34): one for accumulated values at a snapshot, and probably another for stage history, which velocity needs
+- [ ] Foreign keys from bitemporal events to non-bitemporal reference data (D37): Justin expects strict constraints may not hold. Retiring values instead of deleting them (Q14a) would keep them valid.
+- [ ] Where reference data lives (D37): probably database tables (Justin's suggestion), and how values are added before there is a screen for it
+- [ ] Seed data: probably a static `.sql` file (Justin's suggestion, D38)
+- [ ] Making new reports easy to add on top of the accumulated events (D40)
+- [ ] How search is built (D41): PostgreSQL full-text and fuzzy matching, or something separate
