@@ -183,7 +183,7 @@ The list is ordered by a score that combines:
 * Size: The dollar amount of the opportunity
 * Participation: Whether the current user is an owner or collaborator
 
-The measures start out with equal weight, and a missing value adds nothing to the score. Each workload should show the main reason for its position, e.g. “Closes in 7 days”.
+The measures start out with equal weight, and a missing value adds nothing to the score. Each workload should show the main reason for its position, e.g. “Closes in 7 days”. The list is a table with one row per workload, to fit as many as possible on the screen.
 
 The list includes everyone’s workloads. The current user affects the order, but doesn’t filter the list. Inactive workloads are hidden by default, and so are those that are live, because there’s nothing left to work on. A close date counts only until the deal is signed, i.e. before the Implement stage. Workloads that don’t have a stage yet are included.
 

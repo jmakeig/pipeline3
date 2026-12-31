@@ -49,7 +49,7 @@
 						<td class="wide number">
 							{size === null ? '–' : format_currency(size, data.locale)}
 						</td>
-						<td class="wide">
+						<td class="wide short">
 							{close_date === null ? '–' : format_day(close_date, data.locale)}
 						</td>
 						<td class="wide">{workload.owners.join(', ') || '–'}</td>

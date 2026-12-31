@@ -350,6 +350,13 @@ thead th {
 	font-variant-numeric: tabular-nums;
 }
 
+/* Short values, such as dates, that are easier to read on one line */
+@media (width >= 64rem) {
+	td.short {
+		white-space: nowrap;
+	}
+}
+
 /* Columns that only fit on a wider screen. The page that a row links to has everything. */
 @media (width < 64rem) {
 	:is(th, td).wide {

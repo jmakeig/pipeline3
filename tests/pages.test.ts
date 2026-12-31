@@ -74,13 +74,15 @@ describe('pages', { concurrency: 4 }, () => {
 		test(`the home page lists what to work on next (${name})`, async () => {
 			const page = await app.open(setting, '/');
 			await check_fits(page);
-			const item = page.locator('main ol > li', { hasText: 'Customer 360' });
+			const item = page.getByRole('row', { name: /Customer 360/ });
 			assert.match(await item.innerText(), /Closes in \d days/);
+			assert.equal(
+				await page.getByRole('columnheader', { name: 'Close date' }).count(),
+				setting.device === 'phone' ? 0 : 1,
+			);
 			assert.equal(await page.getByText('Reporting Refresh').count(), 0);
 			await page.getByRole('link', { name: 'Show inactive and live' }).click();
-			const live = page.locator('main ol > li', {
-				hasText: 'Reporting Refresh',
-			});
+			const live = page.getByRole('row', { name: /Reporting Refresh/ });
 			assert.equal(await live.locator('.main').innerText(), 'Go live');
 			await page.getByRole('link', { name: 'Hide inactive and live' }).click();
 			await page.getByText('Reporting Refresh').waitFor({ state: 'detached' });
@@ -307,7 +309,7 @@ describe('pages', { concurrency: 4 }, () => {
 			{ device: 'desktop', has_javascript: true },
 			'/workloads',
 		);
-		for (const path of ['/customers', '/workloads', '/search']) {
+		for (const path of ['/', '/customers', '/workloads', '/search']) {
 			await page.goto(path);
 			await page.waitForLoadState('networkidle');
 			for (const width of [320, 767, 768, 1023, 1024, 1600]) {

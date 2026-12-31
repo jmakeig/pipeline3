@@ -1,10 +1,11 @@
 <script lang="ts">
-	import WorkloadCard from '#lib/components/WorkloadCard.svelte';
+	import { describe_stage } from '#lib/attributes.ts';
 	import { format_currency, format_day } from '#lib/format.ts';
 	import type {
 		PrioritizedWorkload,
 		PriorityReason,
 	} from '#lib/server/api/pipeline_api.ts';
+	import { get_customer_url, get_workload_url } from '#lib/urls.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -14,14 +15,14 @@
 
 	const count_days = (days: number) => (days === 1 ? '1 day' : `${days} days`);
 
-	/** The most important thing to know about a workload */
+	/** Why a workload is where it is in the list or, if there's nothing left to do, how it ended */
 	function describe_main({
 		is_finished,
 		workload,
 		reason,
-	}: PrioritizedWorkload): string | undefined {
-		if (is_finished) return get_stage_name(workload.stage!);
-		return reason ? describe_reason(reason) : undefined;
+	}: PrioritizedWorkload): string {
+		if (is_finished) return describe_stage(workload.stage, data.stages);
+		return reason ? describe_reason(reason) : '–';
 	}
 
 	function describe_reason(reason: PriorityReason): string {
@@ -38,23 +39,15 @@
 		return `Closes in ${count_days(days)}`;
 	}
 
-	/** Everything else that's known, without repeating that */
-	function get_details(item: PrioritizedWorkload): string[] {
-		const { workload, is_finished, size, close_date } = item;
-		const reason = is_finished ? null : item.reason;
-		return [
-			is_finished || reason?.type === 'stage_duration'
-				? ''
-				: workload.stage === null
-					? 'No stage yet'
-					: (get_stage_name(workload.stage) ?? ''),
-			size !== null && reason?.type !== 'size'
-				? format_currency(size, data.locale)
-				: '',
-			close_date && reason?.type !== 'close_date'
-				? `close date ${format_day(close_date, data.locale)}`
-				: '',
-		];
+	/** The owners, and whether whoever is signed in is one of them or helps them */
+	function describe_owners({ workload, role }: PrioritizedWorkload): string {
+		const owners = workload.owners.join(', ');
+		if (role === 'owner') {
+			return workload.owners.length > 1 ? `${owners} (you too)` : 'You';
+		}
+		if (role === 'collaborator')
+			return owners ? `${owners}, with you` : 'With you';
+		return owners || '–';
 	}
 </script>
 
@@ -64,20 +57,55 @@
 
 <h1>What to work on next</h1>
 
-<ol class="plain">
-	{#each data.priorities as item (item.workload.id)}
-		<li>
-			<WorkloadCard
-				workload={item.workload}
-				role={item.role}
-				main={describe_main(item)}
-				details={get_details(item)}
-			/>
-		</li>
-	{:else}
-		<li>There’s nothing to work on yet.</li>
-	{/each}
-</ol>
+{#if data.priorities.length > 0}
+	<div class="list">
+		<table>
+			<thead>
+				<tr>
+					<th scope="col">Customer</th>
+					<th scope="col">Workload</th>
+					<th scope="col">Why now</th>
+					<th scope="col" class="wide">Stage</th>
+					<th scope="col" class="wide number">Size</th>
+					<th scope="col" class="wide">Close date</th>
+					<th scope="col" class="wide">Owners</th>
+				</tr>
+			</thead>
+			<tbody>
+				{#each data.priorities as item (item.workload.id)}
+					{const { workload, size, close_date } = $derived(item)}
+					<tr>
+						<td>
+							<a href={get_customer_url(workload.customer)}>
+								{workload.customer.name}
+							</a>
+						</td>
+						<th scope="row">
+							<a href={get_workload_url(workload.customer, workload)}>
+								{workload.name ?? 'Unnamed workload'}
+							</a>
+							<!-- Without a name, this helps to recognize it. -->
+							{#if !workload.name && workload.latest_comment}
+								<small>“{workload.latest_comment}”</small>
+							{/if}
+						</th>
+						<td class="main short">{describe_main(item)}</td>
+						<td class="wide">{describe_stage(workload.stage, data.stages)}</td>
+						<td class="wide number">
+							{size === null ? '–' : format_currency(size, data.locale)}
+						</td>
+						<td class="wide short">
+							{close_date === null ? '–' : format_day(close_date, data.locale)}
+						</td>
+						<td class="wide">{describe_owners(item)}</td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</div>
+{:else}
+	<p>There’s nothing to work on yet.</p>
+{/if}
 
 <p class="more">
 	{#if data.show_all}
@@ -88,6 +116,29 @@
 </p>
 
 <style>
+	/* Room for every column on one line */
+	:global(main):has(.main) {
+		max-width: 76rem;
+	}
+
+	.main {
+		font-weight: 600;
+	}
+
+	/* For a name so long that the table doesn't fit, so that the page itself never scrolls sideways */
+	.list {
+		overflow-x: auto;
+	}
+
+	/* As much of the comment as fits on one line, without making the column wider */
+	th small {
+		display: block;
+		overflow: hidden;
+		contain: inline-size;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
 	.more {
 		margin-top: var(--space_l);
 	}
