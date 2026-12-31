@@ -220,6 +220,21 @@ describe('adding an event', { concurrency: 4 }, () => {
 		await page.context().close();
 	});
 
+	for (const has_javascript of [true, false]) {
+		test(`after a problem, similar names are for what was entered (${has_javascript ? 'with' : 'without'} JavaScript)`, async () => {
+			const setting: Setting = { device: 'desktop', has_javascript };
+			const page = await app.open(setting, '/events/new?new_customer=Globexx');
+			const main = page.getByRole('main');
+			await main.getByRole('link', { name: 'Globex' }).waitFor();
+			await page.getByLabel('Customer’s name').fill('Initechh');
+			await page.getByRole('button', { name: 'Save event' }).click();
+			await page.getByText('This wasn’t saved.').waitFor();
+			await main.getByRole('link', { name: 'Initech' }).waitFor();
+			assert.equal(await main.getByRole('link', { name: 'Globex' }).count(), 0);
+			await page.context().close();
+		});
+	}
+
 	test('similar names show up while typing', async () => {
 		const page = await open(
 			{ device: 'phone', has_javascript: true },

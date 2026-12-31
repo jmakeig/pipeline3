@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { afterNavigate, goto } from '$app/navigation';
 	import type { Suggestion } from '#lib/server/api/pipeline_api.ts';
 	import { fetch_suggestions } from '#lib/suggestions.ts';
 	import SuggestionText from './SuggestionText.svelte';
@@ -38,8 +38,7 @@
 	const id = $props.id();
 	const delay = 120;
 
-	// svelte-ignore state_referenced_locally
-	let typed = $state(text);
+	let typed = $derived(text);
 	let suggestions: Suggestion[] = $state.raw([]);
 	/** What the suggestions are for, which is behind what's typed until the server responds */
 	let suggested_text = $state('');
@@ -64,16 +63,19 @@
 		request.abort();
 	}
 
+	function clear(): void {
+		stop();
+		is_open = false;
+		active = -1;
+		suggestions = [];
+		suggested_text = '';
+	}
+
 	function update(): void {
 		stop();
 		active = -1;
 		const next_text = typed.trim();
-		if (!next_text) {
-			is_open = false;
-			suggestions = [];
-			suggested_text = '';
-			return;
-		}
+		if (!next_text) return clear();
 		timer = setTimeout(async () => {
 			request = new AbortController();
 			const { signal } = request;
@@ -117,6 +119,13 @@
 
 	$effect(() => stop);
 
+	// This can stay on the screen while the page around it changes, so it has to start over.
+	afterNavigate(({ type }) => {
+		if (type === 'enter') return;
+		typed = text;
+		clear();
+	});
+
 	$effect(() => {
 		if (is_expanded && active >= 0) {
 			document
@@ -137,6 +146,7 @@
 
 <label for={id} class={{ visually_hidden: is_compact }}>{label}</label>
 <div class="type_ahead">
+	<!-- Only for a page where searching is the first and only thing to do -->
 	<!-- svelte-ignore a11y_autofocus -->
 	<input
 		{id}

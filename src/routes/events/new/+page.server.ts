@@ -1,7 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { require_value } from '#lib/require_value.ts';
 import { accumulate } from '#lib/server/api/accumulate.ts';
-import type { Suggestion } from '#lib/server/api/pipeline_api.ts';
 import { validate_new_event } from '#lib/server/api/validation.ts';
 import {
 	get_form_values,
@@ -15,6 +14,7 @@ import {
 	time_zone_cookie_max_age,
 } from '#lib/time_zone.ts';
 import { list_time_zones } from '#lib/server/time_zones.ts';
+import type { SimilarSuggestions } from '#lib/suggestions.ts';
 import { get_event_page_url } from '#lib/urls.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -67,17 +67,24 @@ async function get_target(params: URLSearchParams) {
 	};
 }
 
+type Target = NonNullable<Awaited<ReturnType<typeof get_target>>>;
+
 /** Existing names that could be mistaken for a new one, to help avoid duplicates */
-function find_similar(
-	type: Suggestion['type'],
+async function find_similar(
+	{ customer, workload, is_about_workload }: Target,
 	name: string,
-	customer_id: string | null,
-): Promise<Suggestion[]> {
-	return api.suggest({
-		text: name,
-		types: [type],
-		similar_names: { customer_id },
-	});
+): Promise<SimilarSuggestions> {
+	const is_new = customer === null || (is_about_workload && !workload);
+	return {
+		name,
+		suggestions: is_new
+			? await api.suggest({
+					text: name,
+					types: [customer ? 'workload' : 'customer'],
+					similar_names: { customer_id: customer?.id ?? null },
+				})
+			: [],
+	};
 }
 
 /** The existing events, and which of them the new event is placed at */
@@ -121,18 +128,11 @@ export const load: PageServerLoad = async ({ url, cookies }) => {
 		};
 	}
 
-	const is_new = customer === null || (is_about_workload && !workload);
 	const [choices, participants, similar, workloads, placement] =
 		await Promise.all([
 			api.list_choices(),
 			api.list_participants(),
-			is_new
-				? find_similar(
-						customer ? 'workload' : 'customer',
-						new_name,
-						customer?.id ?? null,
-					)
-				: [],
+			find_similar(target, new_name),
 			customer && workload ? api.list_workloads(customer.id) : [],
 			get_placement(
 				url.searchParams,
@@ -192,15 +192,25 @@ export const actions: Actions = {
 			author: locals.participant!.id,
 			locale: locals.locale,
 		});
+		// The name could be another one than when the form was loaded.
+		const [new_name = ''] =
+			values[found.customer ? 'workload.name' : 'customer.name'] ?? [];
 		if (issues.length > 0) {
 			// Nothing can be saved, but this way all of the problems show up at once.
 			return fail(400, {
 				issues: [...issues, ...validate_new_event(input)],
 				values,
+				similar: await find_similar(found, new_name),
 			});
 		}
 		const result = await api.create_event(input);
-		if (!result.ok) return fail(400, { issues: result.issues, values });
+		if (!result.ok) {
+			return fail(400, {
+				issues: result.issues,
+				values,
+				similar: await find_similar(found, new_name),
+			});
+		}
 
 		cookies.set(time_zone_cookie, input.time_zone, {
 			path: '/',

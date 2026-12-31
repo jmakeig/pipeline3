@@ -259,6 +259,33 @@ describe('pages', { concurrency: 4 }, () => {
 
 	const setting: Setting = { device: 'desktop', has_javascript: true };
 
+	test('the search bar starts over on each page', async () => {
+		const page = await app.open(
+			{ device: 'desktop', has_javascript: true },
+			'/',
+		);
+		const field = page.getByRole('combobox', { name: 'Search' });
+		const options = page.getByRole('option');
+		for (const text of ['globex', 'initech']) {
+			await field.fill(text);
+			await options.first().waitFor();
+			await page.keyboard.press('Enter');
+			await page.getByRole('heading', { name: `“${text}”` }).waitFor();
+			assert.equal(await options.count(), 0);
+		}
+		await page.goBack();
+		await page.getByRole('heading', { name: '“globex”' }).waitFor();
+		assert.equal(await field.inputValue(), 'globex');
+
+		// Typed, but never searched for
+		await field.fill('acme');
+		await page.getByRole('link', { name: 'Velocity' }).click();
+		await page.getByRole('heading', { name: 'Sales velocity' }).waitFor();
+		assert.equal(await field.inputValue(), '');
+		assert.equal(await options.count(), 0);
+		await page.context().close();
+	});
+
 	test('the search bar goes straight to a suggestion', async () => {
 		const page = await app.open(setting, '/');
 		const field = page.getByRole('combobox', { name: 'Search' });

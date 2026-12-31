@@ -90,11 +90,7 @@
 
 	// On a phone, the filters would otherwise push the results off the screen. A wide window always
 	// shows them. They stay open while choosing several, because that doesn't load a new page.
-	// svelte-ignore state_referenced_locally
-	let is_filtering = $state(issues.length > 0);
-	$effect(() => {
-		if (issues.length > 0) is_filtering = true;
-	});
+	let is_filtering = $state(false);
 
 	const get_issue = (name: string) =>
 		issues.find(({ field }) => field === name)?.message;
@@ -133,7 +129,13 @@
 {/snippet}
 
 <div class="layout">
-	<details class="filters" bind:open={is_filtering}>
+	<details
+		class="filters"
+		bind:open={
+			// A problem has to be visible.
+			() => is_filtering || issues.length > 0, (open) => (is_filtering = open)
+		}
+	>
 		<summary>Filters{filter_count > 0 ? ` (${filter_count})` : ''}</summary>
 		<form {action} onchange={apply} onsubmit={() => (is_filtering = false)}>
 			{#each Object.entries(kept) as [name, value] (name)}

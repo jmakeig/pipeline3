@@ -29,6 +29,8 @@
 	const workload = $derived(data.workload);
 	const choices = $derived(data.choices);
 
+	const similar = $derived(form?.similar ?? data.similar);
+
 	const fields = new FormFields(() => form);
 	let is_saving = $state(false);
 	/** A problem that isn't about what was entered, such as a lost connection */
@@ -36,14 +38,21 @@
 	let is_signed_out = $state(false);
 	let problems: HTMLElement | undefined = $state();
 
-	// svelte-ignore state_referenced_locally
-	let customer_name = $state(fields.get('customer.name', data.new_name));
-	// svelte-ignore state_referenced_locally
-	let workload_name = $state(
+	// These start with what the server knows, and then change along with the fields.
+	let customer_name = $derived(fields.get('customer.name', data.new_name));
+	let workload_name = $derived(
 		fields.get('workload.name', data.customer ? data.new_name : ''),
 	);
-	// svelte-ignore state_referenced_locally
-	let time_zone = $state(fields.get('time_zone', data.form_time_zone ?? ''));
+
+	/** Empty until the page has loaded. The browser knows best, for example while traveling. */
+	let browser_time_zone = $state('');
+	$effect(() => {
+		browser_time_zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+	});
+	const initial_time_zone = $derived(
+		fields.get('time_zone', browser_time_zone || (data.form_time_zone ?? '')),
+	);
+	let time_zone = $derived(initial_time_zone);
 
 	const listed_time_zone = $derived(
 		data.time_zones.find(({ id }) => id === time_zone),
@@ -55,12 +64,18 @@
 	);
 
 	/** Empty for right now */
-	const get_initial_date = () =>
-		data.before
-			? get_day(data.before.valid_time, time_zone || data.before.time_zone)
-			: '';
-	// svelte-ignore state_referenced_locally
-	let date = $state(fields.get('valid_time', get_initial_date()));
+	const initial_date = $derived(
+		fields.get(
+			'valid_time',
+			data.before
+				? get_day(
+						data.before.valid_time,
+						initial_time_zone || data.before.time_zone,
+					)
+				: '',
+		),
+	);
+	let date = $derived(initial_date);
 
 	/** The events that the new one can go before. After all of them is the default. */
 	const events_that_day = $derived(
@@ -83,13 +98,6 @@
 		return (
 			!entity || [...entity.owners, ...entity.collaborators].includes(author)
 		);
-	});
-
-	$effect(() => {
-		// The browser knows best, for example while traveling.
-		if (form) return;
-		time_zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-		if (data.before) date = get_day(data.before.valid_time, time_zone);
 	});
 
 	$effect(() => {
@@ -116,24 +124,26 @@
 <h1>Add event</h1>
 
 <div class="about">
-	{#if workload && data.workload_summary}
-		<p>
-			<SuggestionText
-				suggestion={{
-					type: 'workload',
-					workload: data.workload_summary,
-					matched_comment: null,
-				}}
-			/>
-		</p>
-	{:else if customer}
-		<p>
-			<strong>{customer.name}</strong>
-			<small>{data.is_about_workload ? 'New workload' : 'Customer'}</small>
-		</p>
-	{:else}
-		<p><strong>New customer</strong></p>
-	{/if}
+	<div id="about_name">
+		{#if workload && data.workload_summary}
+			<p>
+				<SuggestionText
+					suggestion={{
+						type: 'workload',
+						workload: data.workload_summary,
+						matched_comment: null,
+					}}
+				/>
+			</p>
+		{:else if customer}
+			<p>
+				<strong>{customer.name}</strong>
+				<small>{data.is_about_workload ? 'New workload' : 'Customer'}</small>
+			</p>
+		{:else}
+			<p><strong>New customer</strong></p>
+		{/if}
+	</div>
 	<a
 		href={customer
 			? get_new_event_url({ customer: get_url_name(customer) })
@@ -207,7 +217,7 @@
 			required
 			oninput={(event) => (customer_name = event.currentTarget.value)}
 		/>
-		<SimilarNames type="customer" name={customer_name} initial={data.similar} />
+		<SimilarNames type="customer" name={customer_name} initial={similar} />
 		<details class="label" open={fields.has_issue('customer.label')}>
 			<summary>Label</summary>
 			<TextField
@@ -259,7 +269,7 @@
 					type="workload"
 					name={workload_name}
 					customer_id={customer.id}
-					initial={data.similar}
+					initial={similar}
 				/>
 			{/if}
 			<details class="label" open={fields.has_issue('workload.label')}>
@@ -278,6 +288,7 @@
 
 	<div class="field">
 		<label for="comment">What happened?</label>
+		<!-- This saves a tap in the most common task. The description says what the event is about. -->
 		<!-- svelte-ignore a11y_autofocus -->
 		<textarea
 			id="comment"
@@ -286,9 +297,9 @@
 			required
 			autofocus={!form && customer !== null}
 			aria-invalid={fields.get_issue('comment') ? true : undefined}
-			aria-describedby={fields.get_issue('comment')
+			aria-describedby="about_name {fields.get_issue('comment')
 				? 'comment_issue'
-				: undefined}
+				: ''}"
 			value={fields.get('comment', '')}></textarea>
 		{#if fields.get_issue('comment')}
 			<span class="issue" id="comment_issue">
@@ -555,8 +566,11 @@
 		margin-bottom: var(--space_m);
 	}
 
-	.about p {
+	.about > div {
 		min-width: 0;
+	}
+
+	.about p {
 		margin: 0;
 	}
 

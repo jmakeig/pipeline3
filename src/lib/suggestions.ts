@@ -10,6 +10,12 @@ interface SuggestionRequest {
 	similar_names?: { customer_id: string | null };
 }
 
+/** Existing customers or workloads with a name like this one */
+export interface SimilarSuggestions {
+	name: string;
+	suggestions: Suggestion[];
+}
+
 /** Asks the server for suggestions, from the browser. There are none if that fails. */
 export async function fetch_suggestions(
 	{ text, types, is_best_first, similar_names }: SuggestionRequest,

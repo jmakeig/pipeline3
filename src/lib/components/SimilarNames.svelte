@@ -1,6 +1,9 @@
 <script lang="ts">
 	import type { Suggestion } from '#lib/server/api/pipeline_api.ts';
-	import { fetch_suggestions } from '#lib/suggestions.ts';
+	import {
+		fetch_suggestions,
+		type SimilarSuggestions,
+	} from '#lib/suggestions.ts';
 	import { get_new_event_url, get_url_name } from '#lib/urls.ts';
 	import SuggestionText from './SuggestionText.svelte';
 
@@ -10,22 +13,20 @@
 		name: string;
 		/** Whose workloads to look at */
 		customer_id?: string | null;
-		/** What the server already found for the initial name */
-		initial: Suggestion[];
+		/** What the server already found, which can be for an earlier name */
+		initial: SimilarSuggestions;
 	}
 
 	let { type, name, customer_id = null, initial }: Props = $props();
 
 	const delay = 300;
 
-	// svelte-ignore state_referenced_locally
-	let similar = $state.raw(initial);
-	// svelte-ignore state_referenced_locally
-	let checked_name = name;
+	/** What's shown, until the server or a later request finds something else */
+	let latest = $derived(initial);
 
 	$effect(() => {
 		const next_name = name.trim();
-		if (next_name === checked_name.trim()) return;
+		if (next_name === latest.name.trim()) return;
 		const request = new AbortController();
 		const timer = setTimeout(async () => {
 			const found = await fetch_suggestions(
@@ -33,8 +34,7 @@
 				request.signal,
 			);
 			if (request.signal.aborted) return;
-			similar = found;
-			checked_name = next_name;
+			latest = { name: next_name, suggestions: found };
 		}, delay);
 		return () => {
 			clearTimeout(timer);
@@ -53,7 +53,7 @@
 </script>
 
 <div role="status">
-	{#if similar.length > 0}
+	{#if latest.suggestions.length > 0}
 		<div class="notice">
 			<p>
 				{type === 'customer'
@@ -61,7 +61,7 @@
 					: 'Is it one of these existing workloads?'}
 			</p>
 			<ul class="plain">
-				{#each similar as suggestion (get_url(suggestion))}
+				{#each latest.suggestions as suggestion (get_url(suggestion))}
 					<li>
 						<a class="choice" href={get_url(suggestion)}>
 							<SuggestionText {suggestion} hide_customer />

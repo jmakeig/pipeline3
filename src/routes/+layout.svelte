@@ -44,28 +44,25 @@
 		<a class="report" href="/reports/velocity">Velocity</a>
 		<search>
 			<form action="/search">
-				<!-- Starts over on each page, with the text that the results are for. -->
-				{#key page.url.pathname + search_text}
-					<TypeAhead
-						name="q"
-						label="Search"
-						text={search_text}
-						types={['customer', 'workload']}
-						is_best_first
-						is_compact
-						get_url={(suggestion) =>
-							suggestion.type === 'customer'
-								? get_customer_url(suggestion.customer)
-								: get_workload_url(
-										suggestion.workload.customer,
-										suggestion.workload,
-									)}
-						get_last_option={(text) => ({
-							text: `All results for “${text}”`,
-							url: get_search_url(text),
-						})}
-					/>
-				{/key}
+				<TypeAhead
+					name="q"
+					label="Search"
+					text={search_text}
+					types={['customer', 'workload']}
+					is_best_first
+					is_compact
+					get_url={(suggestion) =>
+						suggestion.type === 'customer'
+							? get_customer_url(suggestion.customer)
+							: get_workload_url(
+									suggestion.workload.customer,
+									suggestion.workload,
+								)}
+					get_last_option={(text) => ({
+						text: `All results for “${text}”`,
+						url: get_search_url(text),
+					})}
+				/>
 			</form>
 		</search>
 		<form class="account" method="post" action="/sign-out">

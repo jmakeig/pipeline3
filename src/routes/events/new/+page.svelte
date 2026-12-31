@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import type { PageProps } from './$types';
 	import ChooseWorkload from './ChooseWorkload.svelte';
 	import EventForm from './EventForm.svelte';
@@ -12,12 +13,12 @@
 </svelte:head>
 
 {#if data.step === 'find'}
-	<!-- Start over when the search changes, e.g. after going back -->
-	{#key data.text}<FindEntity {...data} />{/key}
+	<FindEntity {...data} />
 {:else if data.step === 'choose_workload'}
 	<ChooseWorkload {...data} />
 {:else}
-	{#key `${data.customer?.id} ${data.workload?.id} ${data.is_about_workload} ${data.new_name} ${data.before?.id} ${data.same_as?.id}`}
+	<!-- The address says what the event is about. For anything else, start over with an empty form. -->
+	{#key page.url.search}
 		<EventForm {data} {form} author={data.participant!.id} />
 	{/key}
 {/if}
