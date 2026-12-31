@@ -77,6 +77,12 @@ export interface PipelineApi {
 	 */
 	search(query: SearchQuery): Promise<SearchResults>;
 
+	/**
+	 * How long workloads take between stages. Uses values as they were recorded at the snapshot, and
+	 * leaves out workloads that don't match the filters.
+	 */
+	get_velocity(query: VelocityQuery): Promise<VelocityReport>;
+
 	/** Everything that can be chosen from a list, including retired values */
 	list_choices(): Promise<Choices>;
 
@@ -413,6 +419,56 @@ export interface SearchResults {
 	/** Only those on the requested page */
 	results: SearchResult[];
 	/** How many there are on all pages */
+	total: number;
+	facets: Facets;
+}
+
+/** Neighboring active stages or, for the full cycle, the first and last ones */
+export interface VelocityStep {
+	from_stage: number;
+	to_stage: number;
+}
+
+export type ComparedFacet = Exclude<FacetName, 'type'>;
+
+export interface VelocityQuery {
+	filters: SearchFilters;
+	/** What the trend and comparison are about. Defaults to the full cycle. */
+	step?: VelocityStep;
+	compare_by: ComparedFacet;
+	/** The last day to include, like "2026-12-31". Defaults to now. */
+	as_of?: string;
+	/** Decides when a day or quarter starts and ends */
+	time_zone: string;
+}
+
+export interface DurationSummary {
+	/** How many workloads have a duration */
+	count: number;
+	/** In milliseconds. Null if there are no workloads. */
+	median: number | null;
+	average: number | null;
+}
+
+export interface VelocityReport {
+	/** Every pair of neighboring stages, followed by the full cycle */
+	steps: (VelocityStep & DurationSummary)[];
+	/** The one that the trend and comparison are about */
+	step: VelocityStep;
+	/**
+	 * By the quarter in which the workload last reached the later stage. Has at most the last eight
+	 * quarters, including those without any workloads.
+	 */
+	trend: ({ year: number; quarter: number } & DurationSummary)[];
+	/** A workload with several values counts for each of them. "-" stands for "not set". */
+	comparison: ({ value: string } & DurationSummary)[];
+	/** Workloads in an active stage other than the last one, by how long they've been in it */
+	in_progress: ({
+		stage: number;
+		/** Starts with the longest */
+		workloads: { workload: WorkloadSummary; milliseconds: number }[];
+	} & DurationSummary)[];
+	/** How many workloads match the filters, whether or not they have any durations */
 	total: number;
 	facets: Facets;
 }

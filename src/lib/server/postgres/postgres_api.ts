@@ -22,6 +22,7 @@ import { get_event, get_participation, list_workloads } from './summaries.ts';
 import { search } from './search.ts';
 import { suggest } from './suggest.ts';
 import { list_events } from './timeline.ts';
+import { get_velocity } from './velocity.ts';
 
 export function create_postgres_api(pool: Pool): PipelineApi {
 	async function query<Row extends object>(
@@ -175,6 +176,9 @@ export function create_postgres_api(pool: Pool): PipelineApi {
 
 		search: (search_query) =>
 			with_client(pool, (client) => search(client, search_query)),
+
+		get_velocity: (velocity_query) =>
+			with_client(pool, (client) => get_velocity(client, velocity_query)),
 
 		async list_choices() {
 			const list = (table: string) =>

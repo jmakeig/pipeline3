@@ -129,6 +129,59 @@ describe('pages', { concurrency: 4 }, () => {
 			await page.context().close();
 		});
 
+		test(`the velocity report (${name})`, async () => {
+			const page = await app.open(setting, '/');
+			await page.getByRole('link', { name: 'Velocity' }).click();
+			await page.getByRole('heading', { name: 'Sales velocity' }).waitFor();
+			await check_fits(page);
+			await page
+				.getByRole('heading', { name: 'Qualify to Go live by quarter' })
+				.waitFor();
+
+			await page
+				.getByRole('link', { name: 'Evaluate to Negotiate', exact: true })
+				.click();
+			await page
+				.getByRole('heading', { name: 'Evaluate to Negotiate by segment' })
+				.waitFor();
+			await page
+				.getByRole('navigation', { name: 'Compare by' })
+				.getByRole('link', { name: 'Region' })
+				.click();
+			await page.waitForURL('**/velocity?step=3-4&compare_by=region');
+			assert.match(
+				await page.getByRole('row', { name: /^EMEA/ }).innerText(),
+				/25\s+25\s+1$/,
+			);
+			await check_fits(page);
+
+			// Choosing a filter keeps the rest of the report as it is.
+			if (setting.device === 'phone') await page.getByText('Filters').click();
+			await page.getByRole('checkbox', { name: /^EMEA/ }).check();
+			if (!setting.has_javascript) {
+				await page.getByRole('button', { name: 'Show results' }).click();
+			}
+			await page.waitForURL(
+				'**/velocity?step=3-4&compare_by=region&region=emea',
+			);
+			await page.getByText('for 1 workload.').waitFor();
+
+			const in_progress = page.locator('details.section');
+			assert.equal(await in_progress.count(), 1);
+			await in_progress.locator('summary').click();
+			await in_progress
+				.getByRole('link', { name: 'Globex / Customer 360' })
+				.click();
+			await page
+				.getByRole('heading', { name: 'Customer 360', level: 1 })
+				.waitFor();
+
+			await page.goto('/reports/velocity?as_of=2999-01-01');
+			await page.getByText('Can’t be in the future').waitFor();
+			assert.equal(await page.getByLabel('As of').inputValue(), '2999-01-01');
+			await page.context().close();
+		});
+
 		test(`placing an event before another on the same day (${name})`, async () => {
 			const { customer, workload, change } = await t.start_workload(
 				`Ordering ${name.replace(/\W+/g, ' ')}`,

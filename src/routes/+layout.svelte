@@ -41,6 +41,7 @@
 	{#if data.participant}
 		<!-- Pages about a customer or workload fill it in. -->
 		<a class="add" href={page.data.add_event_url ?? '/events/new'}>Add event</a>
+		<a class="report" href="/reports/velocity">Velocity</a>
 		<search>
 			<form action="/search">
 				<!-- Starts over on each page, with the text that the results are for. -->
@@ -85,15 +86,23 @@
 		flex-wrap: wrap;
 	}
 
-	/* On a phone, this is a row of its own. */
-	search {
+	/* On a phone, these are a row of their own. */
+	search,
+	.report {
 		order: 1;
-		flex-basis: 100%;
+	}
+
+	search {
+		flex: 1 1 60%;
 	}
 
 	@media (min-width: 48rem) {
-		search {
+		search,
+		.report {
 			order: 0;
+		}
+
+		search {
 			flex: 1 1 0;
 			max-width: 30rem;
 		}

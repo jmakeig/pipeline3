@@ -130,7 +130,7 @@ Every database, including staging and production, uses these settings:
 * Customer events and workload events are separate tables
 * An event table has a typed column for each attribute, plus a list of the attributes that the event sets. This distinguishes clearing an attribute from not mentioning it.
 * Changes to sets, e.g. competitors, are stored in separate tables, as items added or removed
-* Views hide the bitemporal model. Each is based on a SQL function that takes the snapshot time, because a view can’t have parameters. They provide the accumulated value of each attribute at a snapshot, and the history of stage changes needed for velocity. New reports should build on these views.
+* Views hide the bitemporal model. Each is based on a SQL function that takes the snapshot time, because a view can’t have parameters. They provide the accumulated value of each attribute at a snapshot, and the history of stage changes needed for velocity. New reports should build on these views. SQL provides the duration of each workload; medians, averages, and quarters are plain TypeScript in `velocity.ts`.
 * The current name and label are also stored on the `customer` and `workload` tables, so that the database can enforce uniqueness. The app updates them in the same transaction as the event, using the accumulated value from the view. This way, a rename logged late doesn’t overwrite a newer name.
 
 ## Integrity
@@ -143,7 +143,7 @@ Every database, including staging and production, uses these settings:
 ## Search
 
 * Use `pg_trgm` for fuzzy matching of names, labels, and event comments. There is no separate search service.
-* Filtering and counting for the results page are plain TypeScript in `facets.ts`, on the current values of everything that matches
+* Filtering and counting, for the results page and reports, are plain TypeScript in `facets.ts`. Pages share the filter form too (`Filters.svelte` and `filter_form.ts`).
 * Each search has exactly one address, without empty fields or formatted amounts. The filter form redirects to it, so it can be shared between users with different locales.
 
 ## Schema changes
